@@ -42,6 +42,8 @@ Anything with a `compute_ray_colors` method can be shown, as described by `Scene
 - `render_pictures.render_picture` makes one picture;
 - `view_scenes.SceneViewer` opens a window.
 
+Both take `num_passes`, the number of pictures to average. Averaging smooths jagged edges, and lets a scene follow random light paths: each picture is noisy, but the average is not. A scene that returns light brighter than 1 needs a `display_fn` to turn the average into colours.
+
 ## Project layout
 
 ```text
