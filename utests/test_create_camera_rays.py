@@ -120,7 +120,10 @@ class TestCameraRays(unittest.TestCase):
     ) -> None:
         ## the last case looks straight down, where a camera built from a global up direction breaks
         for azimuth, elevation in [(0.7, 0.3), (-2.0, -1.1), (0.4, 0.5 * numpy.pi)]:
-            with self.subTest(azimuth=azimuth, elevation=elevation):
+            with self.subTest(
+                    azimuth=azimuth,
+                    elevation=elevation,
+            ):
                 camera = make_camera(
                     azimuth=azimuth,
                     elevation=elevation,
