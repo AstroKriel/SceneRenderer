@@ -15,7 +15,7 @@ from hlidskjalf.scene_types import FloatArray, OrbitCamera
 ##
 
 
-def _compute_camera_axes(
+def compute_camera_axes(
     camera: OrbitCamera,
 ) -> tuple[FloatArray, FloatArray, FloatArray]:
     """Compute the unit vectors that point right, forward, and up from the camera."""
@@ -39,7 +39,7 @@ def compute_camera_position(
     camera: OrbitCamera,
 ) -> FloatArray:
     """Compute where the camera sits; shape (3,)."""
-    _, forward, _ = _compute_camera_axes(camera)
+    _, forward, _ = compute_camera_axes(camera)
     return numpy.array(camera.target) - camera.distance * forward
 
 
@@ -69,7 +69,7 @@ def create_camera_rays(
 
     The shape is (num_pixels_z * num_pixels_x, 3). Rows run from the top of the image to the bottom, and each row runs from left to right. Pixels are square.
     """
-    right, forward, up = _compute_camera_axes(camera)
+    right, forward, up = compute_camera_axes(camera)
     ## the image plane sits one unit in front of the camera
     pixel_width = 2.0 * numpy.tan(0.5 * camera.field_of_view) / camera.num_pixels_z
     pixel_indices_x = numpy.arange(camera.num_pixels_x)

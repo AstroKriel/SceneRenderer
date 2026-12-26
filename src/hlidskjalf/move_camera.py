@@ -9,6 +9,7 @@ import dataclasses
 import math
 
 ## local
+from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import OrbitCamera
 
 ##
@@ -40,6 +41,31 @@ def rotate_camera(
         camera,
         azimuth=camera.azimuth - drag_right * RADIANS_PER_HEIGHT,
         elevation=min(max(elevation, -0.5 * math.pi), 0.5 * math.pi),
+    )
+
+
+def pan_camera(
+    camera: OrbitCamera,
+    *,
+    drag_right: float,
+    drag_down: float,
+) -> OrbitCamera:
+    """
+    Slide the camera and its target sideways, so that whatever is as far away as the target stays under the mouse.
+
+    Drags are fractions of the window height, as in `rotate_camera`.
+    """
+    right, _, up = create_camera_rays.compute_camera_axes(camera)
+    ## how much of the scene fits in the height of the window, at the distance of the target
+    view_height = 2.0 * camera.distance * math.tan(0.5 * camera.field_of_view)
+    shift = view_height * (drag_down * up - drag_right * right)
+    return dataclasses.replace(
+        camera,
+        target=(
+            camera.target[0] + float(shift[0]),
+            camera.target[1] + float(shift[1]),
+            camera.target[2] + float(shift[2]),
+        ),
     )
 
 

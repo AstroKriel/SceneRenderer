@@ -87,6 +87,20 @@ class TestSceneViewer(unittest.TestCase):
         )
         self.assertLess(viewer.camera.distance, 2.0)
 
+    def test_right_drag_pans(
+        self,
+    ) -> None:
+        viewer = make_viewer()
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.MOUSEMOTION,
+                rel=(10, 0),
+                buttons=(0, 0, 1),
+            ),
+        )
+        self.assertEqual(viewer.camera.azimuth, 0.0)
+        self.assertLess(viewer.camera.target[0], 0.0)
+
     def test_escape_closes(
         self,
     ) -> None:
@@ -143,6 +157,28 @@ class TestSceneViewer(unittest.TestCase):
         )
         self.assertFalse(viewer.is_finished)
         numpy.testing.assert_array_equal(viewer.summed_picture, 0.0)
+
+    def test_new_scene_replaces_the_old_one(
+        self,
+    ) -> None:
+        new_scene = GrayScene()
+        waiting_scenes: list[GrayScene | None] = [None, new_scene]
+        viewer = SceneViewer(
+            GrayScene(),
+            camera=make_viewer().camera,
+            update_fn=waiting_scenes.pop,
+        )
+        viewer.level_index = len(PIXEL_DIVISORS) - 1
+        viewer.add_picture(numpy.ones((48, 64, 3)))
+        self.assertTrue(viewer.is_finished)
+        viewer.update_scene()
+        self.assertIs(viewer.scene, new_scene)
+        self.assertFalse(viewer.is_finished)
+        self.assertEqual(viewer.level_index, len(PIXEL_DIVISORS) - 1)
+        ## with nothing new, the finished picture stays
+        viewer.add_picture(numpy.ones((48, 64, 3)))
+        viewer.update_scene()
+        self.assertTrue(viewer.is_finished)
 
 
 ##

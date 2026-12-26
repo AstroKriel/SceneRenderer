@@ -5,15 +5,28 @@
 ##
 
 ## stdlib
+import os
 import time
+from collections.abc import Callable
+from typing import TypeAlias
 
 ## third-party
 import numpy
-import pygame
 
 ## local
 from hlidskjalf import create_camera_rays, move_camera
 from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
+
+## pygame prints a greeting when it is imported, unless this is set first
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+import pygame  # noqa: E402
+
+##
+## === TYPE ALIASES
+##
+
+## returns the scene to show from now on, or `None` if it has not changed
+UpdateFn: TypeAlias = Callable[[], Scene | None]
 
 ##
 ## === GLOBAL PARAMS
@@ -35,9 +48,11 @@ IDLE_MILLISECONDS: int = 10
 
 class SceneViewer:
     """
-    A window that shows a scene: drag to rotate, scroll to zoom, and press escape or close the window to stop.
+    A window that shows a scene: drag to rotate, drag with the right button to pan, scroll to zoom, and press escape or close the window to stop.
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until there is one ray per pixel. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
+
+    For a scene that changes with time, `update_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
 
     def __init__(
@@ -47,6 +62,7 @@ class SceneViewer:
         camera: OrbitCamera,
         num_passes: int = 1,
         display_fn: DisplayFn | None = None,
+        update_fn: UpdateFn | None = None,
         title: str = "hlidskjalf",
     ) -> None:
         if num_passes < 1:
@@ -55,6 +71,7 @@ class SceneViewer:
         self.camera: OrbitCamera = camera
         self.num_passes: int = num_passes
         self.display_fn: DisplayFn | None = display_fn
+        self.update_fn: UpdateFn | None = update_fn
         self.title: str = title
         self.is_open: bool = True
         self.seconds_per_ray: float = 1e-6
@@ -88,8 +105,24 @@ class SceneViewer:
         self.camera = camera
         self.level_index = self._choose_moving_level()
         self.must_finish_picture = True
+        self._restart_average()
+
+    def _restart_average(
+        self,
+    ) -> None:
         self.num_averaged = 0
         self.summed_picture[:] = 0.0
+
+    def update_scene(
+        self,
+    ) -> None:
+        """Switch to the latest scene, if there is a new one; the view and the fineness of the picture stay as they are."""
+        if self.update_fn is None:
+            return
+        scene = self.update_fn()
+        if scene is not None:
+            self.scene = scene
+            self._restart_average()
 
     def handle_event(
         self,
@@ -103,6 +136,14 @@ class SceneViewer:
         elif event.type == pygame.MOUSEMOTION and event.buttons[0]:
             self._move_to(
                 move_camera.rotate_camera(
+                    self.camera,
+                    drag_right=event.rel[0] / self.camera.num_pixels_z,
+                    drag_down=event.rel[1] / self.camera.num_pixels_z,
+                ),
+            )
+        elif event.type == pygame.MOUSEMOTION and event.buttons[2]:
+            self._move_to(
+                move_camera.pan_camera(
                     self.camera,
                     drag_right=event.rel[0] / self.camera.num_pixels_z,
                     drag_down=event.rel[1] / self.camera.num_pixels_z,
@@ -210,6 +251,7 @@ class SceneViewer:
             )
             while self.is_open:
                 self._handle_waiting_events()
+                self.update_scene()
                 if self.is_finished:
                     pygame.time.wait(IDLE_MILLISECONDS)
                     continue
