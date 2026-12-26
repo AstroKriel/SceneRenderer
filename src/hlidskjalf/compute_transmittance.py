@@ -4,6 +4,9 @@
 ## === DEPENDENCIES
 ##
 
+## third-party
+import numpy
+
 ## local
 from hlidskjalf.scene_types import ExtinctionFn, FloatArray
 
@@ -32,14 +35,22 @@ def compute_optical_depth(
     - `extinction_fn`:
         Takes positions of shape (num_rays, 3), and returns the extinction at each, of shape (num_rays,), in inverse length.
     """
-    raise NotImplementedError("step 2: `compute_optical_depth` is yours to write.")
+    if num_steps < 1:
+        raise ValueError(f"`num_steps` must be at least 1; got {num_steps}.")
+    step_sizes = (exit_distances - enter_distances) / num_steps
+    optical_depth = numpy.zeros_like(step_sizes)
+    for step_index in range(num_steps):
+        distances = enter_distances + (step_index + 0.5) * step_sizes
+        positions = ray_origin + distances[:, numpy.newaxis] * ray_directions
+        optical_depth += extinction_fn(positions) * step_sizes
+    return optical_depth
 
 
 def compute_transmittance(
     optical_depth: FloatArray,
 ) -> FloatArray:
     """Compute the fraction of light that survives a given optical depth."""
-    raise NotImplementedError("step 3: `compute_transmittance` is yours to write.")
+    return numpy.exp(-optical_depth)
 
 
 ## } MODULE
