@@ -13,7 +13,7 @@ import pygame
 
 ## local
 from hlidskjalf import create_camera_rays, move_camera
-from hlidskjalf.scene_types import FloatArray, OrbitCamera, Scene
+from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
 
 ##
 ## === GLOBAL PARAMS
@@ -37,7 +37,7 @@ class SceneViewer:
     """
     A window that shows a scene: drag to rotate, scroll to zoom, and press escape or close the window to stop.
 
-    Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until there is one ray per pixel.
+    Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until there is one ray per pixel. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
     """
 
     def __init__(
@@ -45,22 +45,30 @@ class SceneViewer:
         scene: Scene,
         *,
         camera: OrbitCamera,
+        num_passes: int = 1,
+        display_fn: DisplayFn | None = None,
         title: str = "hlidskjalf",
     ) -> None:
+        if num_passes < 1:
+            raise ValueError(f"`num_passes` must be at least 1; got {num_passes}.")
         self.scene: Scene = scene
         self.camera: OrbitCamera = camera
+        self.num_passes: int = num_passes
+        self.display_fn: DisplayFn | None = display_fn
         self.title: str = title
         self.is_open: bool = True
         self.seconds_per_ray: float = 1e-6
         self.level_index: int = 0
         self.must_finish_picture: bool = True
+        self.num_averaged: int = 0
+        self.summed_picture: FloatArray = numpy.zeros((camera.num_pixels_z, camera.num_pixels_x, 3))
 
     @property
     def is_finished(
         self,
     ) -> bool:
-        """`True` iff the picture on screen has one ray per pixel."""
-        return self.level_index >= len(PIXEL_DIVISORS)
+        """`True` iff the picture on screen is the average of all passes."""
+        return self.num_averaged >= self.num_passes
 
     def _choose_moving_level(
         self,
@@ -80,6 +88,8 @@ class SceneViewer:
         self.camera = camera
         self.level_index = self._choose_moving_level()
         self.must_finish_picture = True
+        self.num_averaged = 0
+        self.summed_picture[:] = 0.0
 
     def handle_event(
         self,
@@ -126,7 +136,10 @@ class SceneViewer:
             pixel_divisor=PIXEL_DIVISORS[self.level_index],
         )
         ray_origin = create_camera_rays.compute_camera_position(camera)
-        ray_directions = create_camera_rays.create_camera_rays(camera)
+        ray_directions = create_camera_rays.create_camera_rays(
+            camera,
+            pixel_shift=create_camera_rays.compute_pixel_shift(self.num_averaged),
+        )
         num_rays = ray_directions.shape[0]
         ray_colors = numpy.zeros((num_rays, 3))
         start_index = 0
@@ -150,12 +163,26 @@ class SceneViewer:
         self.must_finish_picture = False
         return ray_colors.reshape(camera.num_pixels_z, camera.num_pixels_x, 3)
 
+    def add_picture(
+        self,
+        picture: FloatArray,
+    ) -> FloatArray:
+        """Record that a picture is done, and return what to show: the picture itself, or the average of the full ones so far."""
+        if self.level_index < len(PIXEL_DIVISORS) - 1:
+            self.level_index += 1
+            return picture
+        self.summed_picture += picture
+        self.num_averaged += 1
+        return self.summed_picture / self.num_averaged
+
     def _show_picture(
         self,
         *,
         window: pygame.Surface,
         picture: FloatArray,
     ) -> None:
+        if self.display_fn is not None:
+            picture = self.display_fn(picture)
         pixel_values = (255.0 * numpy.clip(picture, 0.0, 1.0)).astype(numpy.uint8)
         ## pygame puts the horizontal axis first
         surface = pygame.surfarray.make_surface(
@@ -190,9 +217,8 @@ class SceneViewer:
                 if picture is not None:
                     self._show_picture(
                         window=window,
-                        picture=picture,
+                        picture=self.add_picture(picture),
                     )
-                    self.level_index += 1
         finally:
             pygame.display.quit()
 

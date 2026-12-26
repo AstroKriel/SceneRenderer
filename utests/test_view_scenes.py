@@ -120,6 +120,30 @@ class TestSceneViewer(unittest.TestCase):
         self.assertEqual(picture.shape, (48 // PIXEL_DIVISORS[0], 64 // PIXEL_DIVISORS[0], 3))
         numpy.testing.assert_allclose(picture, 0.5)
 
+    def test_passes_are_averaged(
+        self,
+    ) -> None:
+        viewer = SceneViewer(
+            GrayScene(),
+            camera=make_viewer().camera,
+            num_passes=2,
+        )
+        viewer.level_index = len(PIXEL_DIVISORS) - 1
+        dark_picture = numpy.zeros((48, 64, 3))
+        numpy.testing.assert_array_equal(viewer.add_picture(dark_picture), 0.0)
+        self.assertFalse(viewer.is_finished)
+        numpy.testing.assert_array_equal(viewer.add_picture(dark_picture + 1.0), 0.5)
+        self.assertTrue(viewer.is_finished)
+        ## moving starts the average again
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.MOUSEWHEEL,
+                y=1,
+            ),
+        )
+        self.assertFalse(viewer.is_finished)
+        numpy.testing.assert_array_equal(viewer.summed_picture, 0.0)
+
 
 ##
 ## === ENTRY POINT

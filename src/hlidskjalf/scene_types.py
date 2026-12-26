@@ -6,7 +6,6 @@
 
 ## stdlib
 import math
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol, TypeAlias
@@ -21,6 +20,8 @@ from numpy.typing import NDArray
 
 FloatArray: TypeAlias = NDArray[numpy.float64]
 ExtinctionFn: TypeAlias = Callable[[FloatArray], FloatArray]
+## turns a picture of light, of any brightness, into colours between 0 and 1; shape (..., 3) in and out
+DisplayFn: TypeAlias = Callable[[FloatArray], FloatArray]
 
 ##
 ## === DATA TYPES
@@ -115,7 +116,11 @@ class OrbitCamera:
 
 
 class Scene(Protocol):
-    """Anything that can say what colour arrives along a ray; all that rendering and viewing need to know."""
+    """
+    Anything that can say what colour arrives along a ray; all that rendering and viewing need to know.
+
+    A scene may return light of any brightness, or noise that averages to the right answer; see `DisplayFn`.
+    """
 
     def compute_ray_colors(
         self,
@@ -123,7 +128,7 @@ class Scene(Protocol):
         ray_origin: FloatArray,
         ray_directions: FloatArray,
     ) -> FloatArray:
-        """Compute red, green, and blue between 0 and 1 for each ray; shape (num_rays, 3)."""
+        """Compute red, green, and blue for each ray; shape (num_rays, 3)."""
         ...
 
 
