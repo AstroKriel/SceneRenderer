@@ -4,8 +4,31 @@
 ## === DEPENDENCIES
 ##
 
+## third-party
+import numpy
+
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitCamera
+
+##
+## === CAMERA AXES
+##
+
+
+def _compute_camera_axes(
+    camera: OrbitCamera,
+) -> tuple[FloatArray, FloatArray, FloatArray]:
+    """Compute the unit vectors that point right, forward, and up from the camera."""
+    sin_azimuth = numpy.sin(camera.azimuth)
+    cos_azimuth = numpy.cos(camera.azimuth)
+    sin_elevation = numpy.sin(camera.elevation)
+    cos_elevation = numpy.cos(camera.elevation)
+    ## right depends only on the azimuth, so it stays defined when the camera looks straight down
+    right = numpy.array([cos_azimuth, sin_azimuth, 0.0])
+    forward = numpy.array([-sin_azimuth * cos_elevation, cos_azimuth * cos_elevation, -sin_elevation])
+    up = numpy.cross(right, forward)
+    return right, forward, up
+
 
 ##
 ## === ORBIT CAMERA
@@ -16,7 +39,8 @@ def compute_camera_position(
     camera: OrbitCamera,
 ) -> FloatArray:
     """Compute where the camera sits; shape (3,)."""
-    raise NotImplementedError("step 4: `compute_camera_position` is yours to write.")
+    _, forward, _ = _compute_camera_axes(camera)
+    return numpy.array(camera.target) - camera.distance * forward
 
 
 def create_camera_rays(
@@ -27,7 +51,22 @@ def create_camera_rays(
 
     The shape is (num_pixels_z * num_pixels_x, 3). Rows run from the top of the image to the bottom, and each row runs from left to right. Pixels are square.
     """
-    raise NotImplementedError("step 5: `create_camera_rays` is yours to write.")
+    right, forward, up = _compute_camera_axes(camera)
+    ## the image plane sits one unit in front of the camera
+    pixel_width = 2.0 * numpy.tan(0.5 * camera.field_of_view) / camera.num_pixels_z
+    pixel_indices_x = numpy.arange(camera.num_pixels_x)
+    pixel_indices_z = numpy.arange(camera.num_pixels_z)
+    offsets_right = (pixel_indices_x + 0.5 - 0.5 * camera.num_pixels_x) * pixel_width
+    offsets_up = (0.5 * camera.num_pixels_z - pixel_indices_z - 0.5) * pixel_width
+    ray_directions = (
+        forward + offsets_up[:, numpy.newaxis, numpy.newaxis] * up +
+        offsets_right[numpy.newaxis, :, numpy.newaxis] * right
+    ).reshape(-1, 3)
+    return ray_directions / numpy.linalg.norm(
+        ray_directions,
+        axis=1,
+        keepdims=True,
+    )
 
 
 ## } MODULE
