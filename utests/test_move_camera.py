@@ -1,0 +1,77 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import math
+import unittest
+
+## local
+from hlidskjalf import create_camera_rays, move_camera
+from hlidskjalf.scene_types import OrbitCamera
+
+##
+## === TEST SUITE
+##
+
+CAMERA: OrbitCamera = OrbitCamera(
+    target=(0.0, 0.0, 0.0),
+    distance=2.0,
+    azimuth=0.0,
+    elevation=0.0,
+    field_of_view=1.0,
+    num_pixels_x=40,
+    num_pixels_z=30,
+)
+
+
+class TestMoveCamera(unittest.TestCase):
+
+    def test_scene_follows_mouse(
+        self,
+    ) -> None:
+        ## for the near side to move right and down, the camera must move left and up
+        camera = move_camera.rotate_camera(
+            CAMERA,
+            drag_right=0.1,
+            drag_down=0.1,
+        )
+        camera_position = create_camera_rays.compute_camera_position(camera)
+        self.assertLess(camera_position[0], 0.0)
+        self.assertGreater(camera_position[2], 0.0)
+
+    def test_rotation_stops_overhead(
+        self,
+    ) -> None:
+        camera = move_camera.rotate_camera(
+            CAMERA,
+            drag_right=0.0,
+            drag_down=10.0,
+        )
+        self.assertAlmostEqual(camera.elevation, 0.5 * math.pi)
+
+    def test_zoom_in_and_out_returns(
+        self,
+    ) -> None:
+        closer_camera = move_camera.zoom_camera(CAMERA, num_notches=3)
+        self.assertLess(closer_camera.distance, CAMERA.distance)
+        returned_camera = move_camera.zoom_camera(closer_camera, num_notches=-3)
+        self.assertAlmostEqual(returned_camera.distance, CAMERA.distance)
+
+    def test_coarse_camera_keeps_at_least_one_pixel(
+        self,
+    ) -> None:
+        coarse_camera = move_camera.coarsen_camera(CAMERA, pixel_divisor=32)
+        self.assertEqual((coarse_camera.num_pixels_x, coarse_camera.num_pixels_z), (1, 1))
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST
