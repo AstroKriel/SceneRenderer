@@ -43,11 +43,29 @@ def compute_camera_position(
     return numpy.array(camera.target) - camera.distance * forward
 
 
+def compute_pixel_shift(
+    pass_index: int,
+) -> tuple[float, float]:
+    """
+    Compute where in the pixel the rays of one pass go; the first pass uses the centre.
+
+    Multiples of these two numbers, keeping only the fractional part, fill a square evenly however many are used (the R2 sequence).
+    """
+    return (
+        (0.5 + 0.7548776662466927 * pass_index) % 1.0 - 0.5,
+        (0.5 + 0.5698402909980532 * pass_index) % 1.0 - 0.5,
+    )
+
+
 def create_camera_rays(
     camera: OrbitCamera,
+    *,
+    pixel_shift: tuple[float, float] = (0.0, 0.0),
 ) -> FloatArray:
     """
     Create one unit direction per pixel, through the pixel centre.
+
+    `pixel_shift` moves every ray right and up by that fraction of a pixel. Averaging pictures with different shifts smooths jagged edges.
 
     The shape is (num_pixels_z * num_pixels_x, 3). Rows run from the top of the image to the bottom, and each row runs from left to right. Pixels are square.
     """
@@ -56,8 +74,8 @@ def create_camera_rays(
     pixel_width = 2.0 * numpy.tan(0.5 * camera.field_of_view) / camera.num_pixels_z
     pixel_indices_x = numpy.arange(camera.num_pixels_x)
     pixel_indices_z = numpy.arange(camera.num_pixels_z)
-    offsets_right = (pixel_indices_x + 0.5 - 0.5 * camera.num_pixels_x) * pixel_width
-    offsets_up = (0.5 * camera.num_pixels_z - pixel_indices_z - 0.5) * pixel_width
+    offsets_right = (pixel_indices_x + 0.5 + pixel_shift[0] - 0.5 * camera.num_pixels_x) * pixel_width
+    offsets_up = (0.5 * camera.num_pixels_z - pixel_indices_z - 0.5 + pixel_shift[1]) * pixel_width
     ray_directions = (
         forward + offsets_up[:, numpy.newaxis, numpy.newaxis] * up +
         offsets_right[numpy.newaxis, :, numpy.newaxis] * right
