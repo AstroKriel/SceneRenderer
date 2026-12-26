@@ -11,7 +11,7 @@ import unittest
 import numpy
 
 ## local
-from hlidskjalf import _march_volumes
+from hlidskjalf import interpolate_grids
 from hlidskjalf.scene_types import Box, FloatArray
 from hlidskjalf.volume_scene import TransferTable, VolumeScene
 
@@ -110,7 +110,7 @@ class TestInterpolation(unittest.TestCase):
     ) -> None:
         index_x, index_y, index_z = numpy.indices((4, 5, 6))
         values = 1.0 * index_x + 10.0 * index_y + 100.0 * index_z
-        interpolated_value = _march_volumes._interpolate_values(values, 1.25, 2.5, 3.75)
+        interpolated_value = interpolate_grids.interpolate_values(values, 1.25, 2.5, 3.75)
         self.assertAlmostEqual(interpolated_value, 1.25 + 25.0 + 375.0)
 
 
