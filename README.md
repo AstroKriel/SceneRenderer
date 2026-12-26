@@ -16,10 +16,11 @@ Run the unit tests:
 uv run pytest
 ```
 
-Run the validation test, which also saves a convergence plot to `figures/`:
+Run the validation tests, which also save convergence plots to `figures/`:
 
 ```bash
 uv run vtests/test_fog_ball.py
+uv run vtests/test_volume_scene.py
 ```
 
 Render the ball of fog:
@@ -28,20 +29,39 @@ Render the ball of fog:
 uv run demos/render_fog_ball.py
 ```
 
+Open a window on a cube of made-up turbulence. Drag to rotate it, scroll to zoom, and press escape to stop:
+
+```bash
+uv run demos/view_turbulent_cube.py
+```
+
+## Showing your own scene
+
+Anything with a `compute_ray_colors` method can be shown, as described by `Scene` in `scene_types.py`: it is given where the rays start and which way they go, and returns one colour per ray. `VolumeScene` does this for a cube of values. Then:
+
+- `render_pictures.render_picture` makes one picture;
+- `view_scenes.SceneViewer` opens a window.
+
 ## Project layout
 
 ```text
 <project>/
 ├── demos/
-│   └── render_fog_ball.py  # makes a picture of a ball of fog
+│   ├── render_fog_ball.py  # makes a picture of a ball of fog
+│   └── view_turbulent_cube.py  # opens a window on a cube of made-up turbulence
 ├── src/
 │   └── hlidskjalf/
-│       ├── scene_types.py  # the ball, the orbiting camera, and array types
+│       ├── scene_types.py  # the ball, the box, the orbiting camera, and what a scene must be able to do
 │       ├── compute_intersections.py  # where rays enter and leave a shape
 │       ├── compute_transmittance.py  # how much light survives along a ray
-│       └── create_camera_rays.py  # where the camera sits, and one ray per pixel
+│       ├── create_camera_rays.py  # where the camera sits, and one ray per pixel
+│       ├── volume_scene.py  # a cube of values that glow and block light
+│       ├── _march_volumes.py  # the compiled loops behind it
+│       ├── render_pictures.py  # one picture of a scene, and saving it
+│       ├── move_camera.py  # rotate, zoom, and use fewer pixels
+│       └── view_scenes.py  # the window
 ├── utests/  # unit tests
-└── vtests/  # comparison with the exact answer
+└── vtests/  # comparison with exact answers
 ```
 
 ## License
