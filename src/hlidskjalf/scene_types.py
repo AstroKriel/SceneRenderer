@@ -9,7 +9,7 @@ import math
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TypeAlias
+from typing import Protocol, TypeAlias
 
 ## third-party
 import numpy
@@ -46,6 +46,31 @@ class Ball:
     ) -> None:
         if not self.radius > 0.0:
             raise ValueError(f"`radius` must be positive; got {self.radius}.")
+
+
+@dataclass(frozen=True)
+class Box:
+    """
+    A box in the scene, with its sides along the axes.
+
+    Fields
+    ---
+    - `upper_corner`:
+        Larger than `lower_corner` along every axis.
+    """
+
+    lower_corner: tuple[float, float, float]
+    upper_corner: tuple[float, float, float]
+
+    def __post_init__(
+        self,
+    ) -> None:
+        for lower_bound, upper_bound in zip(self.lower_corner, self.upper_corner, strict=True):
+            if not lower_bound < upper_bound:
+                raise ValueError(
+                    f"`lower_corner` must be below `upper_corner` along every axis; got {self.lower_corner}"
+                    f" and {self.upper_corner}.",
+                )
 
 
 @dataclass(frozen=True)
@@ -87,6 +112,19 @@ class OrbitCamera:
             raise ValueError(f"`elevation` must be between -pi/2 and pi/2; got {self.elevation}.")
         if not 0.0 < self.field_of_view < math.pi:
             raise ValueError(f"`field_of_view` must be between 0 and pi; got {self.field_of_view}.")
+
+
+class Scene(Protocol):
+    """Anything that can say what colour arrives along a ray; all that rendering and viewing need to know."""
+
+    def compute_ray_colors(
+        self,
+        *,
+        ray_origin: FloatArray,
+        ray_directions: FloatArray,
+    ) -> FloatArray:
+        """Compute red, green, and blue between 0 and 1 for each ray; shape (num_rays, 3)."""
+        ...
 
 
 ## } MODULE
