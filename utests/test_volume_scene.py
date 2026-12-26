@@ -12,6 +12,7 @@ import numpy
 
 ## local
 from hlidskjalf import interpolate_grids
+from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
 from hlidskjalf.volume_scene import TransferTable, VolumeScene
 
@@ -37,7 +38,7 @@ def make_scene(
             colors=numpy.tile([1.0, 0.0, 0.0], (101, 1)),
             extinctions=numpy.linspace(0.0, 1.0, 101),
         ),
-        background_color=(0.0, 0.0, 1.0),
+        backdrop=create_solid_backdrop((0.0, 0.0, 1.0)),
     )
 
 

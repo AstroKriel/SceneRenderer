@@ -35,6 +35,13 @@ Open a window on a cube of made-up turbulence. Drag to rotate it, drag with the 
 uv run demos/view_turbulent_cube.py
 ```
 
+Render a mirror ball in front of three backdrops, or open a window on one:
+
+```bash
+uv run demos/render_mirror_ball.py
+uv run demos/view_mirror_ball.py
+```
+
 ## Showing your own scene
 
 Anything with a `compute_ray_colors` method can be shown, as described by `Scene` in `scene_types.py`: it is given where the rays start and which way they go, and returns one colour per ray. `VolumeScene` does this for a cube of values. Then:
@@ -44,19 +51,38 @@ Anything with a `compute_ray_colors` method can be shown, as described by `Scene
 
 Both take `num_passes`, the number of pictures to average. Averaging smooths jagged edges, and lets a scene follow random light paths: each picture is noisy, but the average is not. A scene that returns light brighter than 1 needs a `display_fn` to turn the average into colours.
 
+## Putting a backdrop behind it
+
+A `Backdrop` is a colour for each direction: one solid colour, or a gradient from the horizon to the zenith, with a smooth random pattern on top if you want one. It is fixed in space and infinitely far away, so rotating the camera is like turning around inside it.
+
+![A mirror ball in front of three backdrops, each seen from four sides](./gallery/mirror_balls.png)
+
+A gradient looks the same all the way around, so only the pattern shows that you are moving sideways.
+
+A scene decides where its light rays end up, so each kind of scene has to ask the backdrop for a colour itself:
+
+- `VolumeScene` and `MirrorBallScene` take a `backdrop`;
+- your own scene can call `backdrop.compute_colors` for many rays at once;
+- a compiled loop can call `compute_backdrop_color` for one ray, with `backdrop.params`. This is how to follow light that has bounced.
+
 ## Project layout
 
 ```text
 <project>/
 ├── demos/
 │   ├── render_fog_ball.py  # makes a picture of a ball of fog
+│   ├── render_mirror_ball.py  # makes a picture of a mirror ball in front of three backdrops
+│   ├── view_mirror_ball.py  # opens a window on a mirror ball
 │   └── view_turbulent_cube.py  # opens a window on a cube of made-up turbulence
+├── gallery/  # pictures for this page
 ├── src/
 │   └── hlidskjalf/
 │       ├── scene_types.py  # the ball, the box, the orbiting camera, and what a scene must be able to do
 │       ├── compute_intersections.py  # where rays enter and leave a shape
 │       ├── compute_transmittance.py  # how much light survives along a ray
 │       ├── create_camera_rays.py  # where the camera sits, and one ray per pixel
+│       ├── backdrop.py  # the colour of what surrounds a scene, in each direction
+│       ├── mirror_ball.py  # a ball that reflects its backdrop
 │       ├── volume_scene.py  # a cube of values that glow and block light
 │       ├── _march_volumes.py  # the compiled loops behind it
 │       ├── interpolate_grids.py  # the value between cell centres, for compiled loops
