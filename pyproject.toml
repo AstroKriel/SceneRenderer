@@ -1,0 +1,43 @@
+[project]
+name = "hlidskjalf"
+version = "0.1.0"
+description = "Render 3D scenes, and move around in them."
+readme = "README.md"
+authors = [{ name = "Neco Kriel", email = "necokriel@gmail.com" }]
+requires-python = ">=3.11"
+dependencies = [
+  "matplotlib>=3.10",
+  "numpy>=2.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+sources = ["src"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hlidskjalf"]
+
+[dependency-groups]
+dev = [
+  "basedpyright>=1.0",
+  "pytest>=9.0.2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["utests"]
+
+[tool.pyright]
+include = ["src", "demos", "utests", "vtests"]
+extraPaths = ["src"]
+
+## --- rules to enforce
+reportMissingImports = true
+
+## --- rules to suppress
+reportAny = "none"  # cascade from numpy reductions, which return Any
+reportUnknownMemberType = "none"  # cascade from untyped matplotlib members
+reportUnusedCallResult = "none"  # matplotlib calls are made for their side effects
