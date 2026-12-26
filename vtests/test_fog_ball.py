@@ -67,8 +67,11 @@ class TestFogBall:
         distance_to_center = self.ball.center[1]
         sin_angles = impact_parameters / distance_to_center
         ray_directions = numpy.stack(
-            [sin_angles, numpy.sqrt(1.0 - sin_angles**2),
-             numpy.zeros_like(sin_angles)],
+            [
+                sin_angles,
+                numpy.sqrt(1.0 - sin_angles**2),
+                numpy.zeros_like(sin_angles),
+            ],
             axis=1,
         )
         enter_distances, exit_distances = compute_intersections.compute_ball_interval(

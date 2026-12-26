@@ -7,7 +7,9 @@ authors = [{ name = "Neco Kriel", email = "necokriel@gmail.com" }]
 requires-python = ">=3.11"
 dependencies = [
   "matplotlib>=3.10",
+  "numba>=0.68.1",
   "numpy>=2.2",
+  "pygame-ce>=2.5",
 ]
 
 ## huginn is pinned to a commit until its first tagged release
@@ -44,6 +46,9 @@ reportMissingImports = true
 reportMissingTypeStubs = false  # third-party packages rarely ship stubs
 
 ## --- rules to suppress
+reportExplicitAny = "none"  # grids keep the dtype they come with, so their arrays are `NDArray[Any]`
 reportAny = "none"  # cascade from numpy reductions, which return Any
 reportUnknownMemberType = "none"  # cascade from untyped matplotlib members
+reportImplicitStringConcatenation = "none"  # valid style for long error messages
+reportPrivateUsage = "none"  # tests check private members, such as the compiled loops
 reportUnusedCallResult = "none"  # matplotlib calls are made for their side effects
