@@ -13,6 +13,7 @@ import numpy
 
 ## local
 from hlidskjalf import volume_scene
+from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
 
 ##
@@ -67,7 +68,7 @@ class TestVolumeScene:
                 colors=numpy.zeros((self.num_table_entries, 3)),
                 extinctions=table_values,
             ),
-            background_color=(1.0, 1.0, 1.0),
+            backdrop=create_solid_backdrop((1.0, 1.0, 1.0)),
         )
 
     def _compute_max_error(

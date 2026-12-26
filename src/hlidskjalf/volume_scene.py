@@ -15,7 +15,14 @@ from numpy.typing import NDArray
 
 ## local
 from hlidskjalf import _march_volumes, compute_intersections
+from hlidskjalf.backdrop import Backdrop, create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
+
+##
+## === GLOBAL PARAMS
+##
+
+BLACK_BACKDROP: Backdrop = create_solid_backdrop((0.0, 0.0, 0.0))
 
 ##
 ## === HOW VALUES LOOK
@@ -67,7 +74,7 @@ class TransferTable:
 @dataclass(frozen=True)
 class VolumeScene:
     """
-    Values on a uniform grid that glow and block light, seen against a plain background.
+    Values on a uniform grid that glow and block light, seen against a backdrop.
 
     Fields
     ---
@@ -84,7 +91,7 @@ class VolumeScene:
     values: NDArray[Any]
     box: Box
     transfer_table: TransferTable
-    background_color: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    backdrop: Backdrop = BLACK_BACKDROP
     steps_per_cell: float = 1.0
 
     def __post_init__(
@@ -135,7 +142,7 @@ class VolumeScene:
             extinction_table=self.transfer_table.extinctions,
             step_length=float(numpy.min(self.cell_widths)) / self.steps_per_cell,
         )
-        return ray_colors + transmittances[:, numpy.newaxis] * numpy.array(self.background_color)
+        return ray_colors + transmittances[:, numpy.newaxis] * self.backdrop.compute_colors(ray_directions)
 
 
 ## } MODULE
