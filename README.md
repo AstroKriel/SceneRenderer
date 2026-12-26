@@ -59,6 +59,7 @@ Both take `num_passes`, the number of pictures to average. Averaging smooths jag
 │       ├── create_camera_rays.py  # where the camera sits, and one ray per pixel
 │       ├── volume_scene.py  # a cube of values that glow and block light
 │       ├── _march_volumes.py  # the compiled loops behind it
+│       ├── interpolate_grids.py  # the value between cell centres, for compiled loops
 │       ├── render_pictures.py  # one picture of a scene, and saving it
 │       ├── move_camera.py  # rotate, zoom, and use fewer pixels
 │       └── view_scenes.py  # the window

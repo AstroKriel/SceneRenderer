@@ -12,6 +12,9 @@ import numba
 import numpy
 from numpy.typing import NDArray
 
+## local
+from hlidskjalf import interpolate_grids
+
 ##
 ## === GLOBAL PARAMS
 ##
@@ -22,32 +25,6 @@ MIN_TRANSMITTANCE: float = 1e-3
 ##
 ## === COMPILED LOOPS
 ##
-
-
-@numba.njit(error_model="numpy")
-def _interpolate_values(
-    values: NDArray[Any],
-    cell_x: float,
-    cell_y: float,
-    cell_z: float,
-) -> float:
-    """Interpolate linearly between the eight nearest cell centres; hold the edge value beyond the last centre."""
-    cell_x = min(max(cell_x, 0.0), values.shape[0] - 1.0)
-    cell_y = min(max(cell_y, 0.0), values.shape[1] - 1.0)
-    cell_z = min(max(cell_z, 0.0), values.shape[2] - 1.0)
-    index_x = min(int(cell_x), values.shape[0] - 2)
-    index_y = min(int(cell_y), values.shape[1] - 2)
-    index_z = min(int(cell_z), values.shape[2] - 2)
-    interpolated_value = 0.0
-    for shift_x in range(2):
-        weight_x = abs(1 - shift_x - (cell_x - index_x))
-        for shift_y in range(2):
-            weight_y = abs(1 - shift_y - (cell_y - index_y))
-            for shift_z in range(2):
-                weight_z = abs(1 - shift_z - (cell_z - index_z))
-                corner_value = values[index_x + shift_x, index_y + shift_y, index_z + shift_z]
-                interpolated_value += weight_x * weight_y * weight_z * corner_value
-    return interpolated_value
 
 
 @numba.njit(
@@ -81,7 +58,7 @@ def march_rays(
             step_size = path_length / num_steps
             distance = enter_distances[ray_index] + (step_index + 0.5) * step_size
             ## cell centres sit half a cell inside the box
-            value = _interpolate_values(
+            value = interpolate_grids.interpolate_values(
                 values,
                 (ray_origin[0] + distance * ray_directions[ray_index, 0] - lower_corner[0]) / cell_widths[0] -
                 0.5,
