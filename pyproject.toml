@@ -10,6 +10,10 @@ dependencies = [
   "numpy>=2.2",
 ]
 
+## huginn is pinned to a commit until its first tagged release
+[tool.uv.sources]
+huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -23,6 +27,7 @@ packages = ["src/hlidskjalf"]
 [dependency-groups]
 dev = [
   "basedpyright>=1.0",
+  "huginn",
   "pytest>=9.0.2",
 ]
 
@@ -36,6 +41,7 @@ extraPaths = ["src"]
 
 ## --- rules to enforce
 reportMissingImports = true
+reportMissingTypeStubs = false  # third-party packages rarely ship stubs
 
 ## --- rules to suppress
 reportAny = "none"  # cascade from numpy reductions, which return Any
