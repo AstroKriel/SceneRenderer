@@ -5,8 +5,12 @@
 ##
 
 ## stdlib
+import dataclasses
 import math
 import unittest
+
+## third-party
+import numpy
 
 ## local
 from hlidskjalf import create_camera_rays, move_camera
@@ -51,6 +55,26 @@ class TestMoveCamera(unittest.TestCase):
             drag_down=10.0,
         )
         self.assertAlmostEqual(camera.elevation, 0.5 * math.pi)
+
+    def test_panning_keeps_target_under_mouse(
+        self,
+    ) -> None:
+        camera = dataclasses.replace(
+            CAMERA,
+            azimuth=0.7,
+            elevation=0.4,
+        )
+        panned_camera = move_camera.pan_camera(
+            camera,
+            drag_right=0.2,
+            drag_down=0.1,
+        )
+        right, forward, up = create_camera_rays.compute_camera_axes(panned_camera)
+        offset = numpy.array(CAMERA.target) - create_camera_rays.compute_camera_position(panned_camera)
+        view_height = 2.0 * float(offset @ forward) * math.tan(0.5 * camera.field_of_view)
+        ## the old target started in the middle, so where it is now is how far it moved
+        self.assertAlmostEqual(float(offset @ right) / view_height, 0.2)
+        self.assertAlmostEqual(float(offset @ up) / view_height, -0.1)
 
     def test_zoom_in_and_out_returns(
         self,
