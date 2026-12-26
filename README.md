@@ -29,7 +29,7 @@ Render the ball of fog:
 uv run demos/render_fog_ball.py
 ```
 
-Open a window on a cube of made-up turbulence. Drag to rotate it, scroll to zoom, and press escape to stop:
+Open a window on a cube of made-up turbulence. Drag to rotate it, drag with the right button to pan, scroll to zoom, and press escape to stop:
 
 ```bash
 uv run demos/view_turbulent_cube.py
