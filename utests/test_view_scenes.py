@@ -1,0 +1,131 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import unittest
+
+## third-party
+import numpy
+import pygame
+
+## local
+from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.view_scenes import PIXEL_DIVISORS, SceneViewer
+
+##
+## === HELPERS
+##
+
+
+class GrayScene:
+    """A scene that looks the same everywhere."""
+
+    def compute_ray_colors(
+        self,
+        *,
+        ray_origin: FloatArray,  # pyright: ignore[reportUnusedParameter]
+        ray_directions: FloatArray,
+    ) -> FloatArray:
+        return 0.5 * numpy.ones_like(ray_directions)
+
+
+def make_viewer() -> SceneViewer:
+    return SceneViewer(
+        GrayScene(),
+        camera=OrbitCamera(
+            target=(0.0, 0.0, 0.0),
+            distance=2.0,
+            azimuth=0.0,
+            elevation=0.0,
+            field_of_view=1.0,
+            num_pixels_x=64,
+            num_pixels_z=48,
+        ),
+    )
+
+
+##
+## === TEST SUITE
+##
+
+
+class TestSceneViewer(unittest.TestCase):
+
+    def test_drag_needs_left_button(
+        self,
+    ) -> None:
+        viewer = make_viewer()
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.MOUSEMOTION,
+                rel=(10, 0),
+                buttons=(0, 0, 0),
+            ),
+        )
+        self.assertEqual(viewer.camera.azimuth, 0.0)
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.MOUSEMOTION,
+                rel=(10, 0),
+                buttons=(1, 0, 0),
+            ),
+        )
+        self.assertLess(viewer.camera.azimuth, 0.0)
+
+    def test_scroll_up_moves_closer(
+        self,
+    ) -> None:
+        viewer = make_viewer()
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.MOUSEWHEEL,
+                y=1,
+            ),
+        )
+        self.assertLess(viewer.camera.distance, 2.0)
+
+    def test_escape_closes(
+        self,
+    ) -> None:
+        viewer = make_viewer()
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.KEYDOWN,
+                key=pygame.K_ESCAPE,
+            ),
+        )
+        self.assertFalse(viewer.is_open)
+
+    def test_slow_scene_moves_with_coarse_pictures(
+        self,
+    ) -> None:
+        viewer = make_viewer()
+        scroll_event = pygame.event.Event(pygame.MOUSEWHEEL, y=1)
+        viewer.seconds_per_ray = 1e-9
+        viewer.handle_event(scroll_event)
+        self.assertEqual(viewer.level_index, len(PIXEL_DIVISORS) - 1)
+        viewer.seconds_per_ray = 1.0
+        viewer.handle_event(scroll_event)
+        self.assertEqual(viewer.level_index, 0)
+
+    def test_first_picture_covers_every_pixel(
+        self,
+    ) -> None:
+        viewer = make_viewer()
+        picture = viewer.compute_picture()
+        assert picture is not None
+        self.assertEqual(picture.shape, (48 // PIXEL_DIVISORS[0], 64 // PIXEL_DIVISORS[0], 3))
+        numpy.testing.assert_allclose(picture, 0.5)
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST
