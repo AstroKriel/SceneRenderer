@@ -56,7 +56,7 @@ FIGURE_PATH: Path = Path(__file__).parent.parent / "figures" / "fog_balls.png"
 def compute_uniform_extinction(
     positions: FloatArray,
 ) -> FloatArray:
-    return numpy.full(positions.shape[0], 0.75, dtype=numpy.float64)
+    return 0.75 * numpy.ones_like(positions[:, 0])
 
 
 def compute_soft_extinction(
