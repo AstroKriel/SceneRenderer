@@ -1,0 +1,250 @@
+## { MODULE
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import math
+from dataclasses import dataclass
+from functools import cached_property
+from typing import Any, NamedTuple, TypeAlias
+
+## third-party
+import numba
+import numpy
+from numpy.typing import NDArray
+
+## local
+from hlidskjalf.scene_types import FloatArray
+
+##
+## === TYPE ALIASES
+##
+
+## a direction or a colour; compiled loops handle a tuple faster than a small array
+Vector: TypeAlias = tuple[float, float, float]
+
+##
+## === GLOBAL PARAMS
+##
+
+## a sum of this many waves is close to Gaussian, and still quick to add up
+NUM_WAVES: int = 64
+## which row of `BackdropParams.colors` holds which colour
+ZENITH_ROW: int = 0
+HORIZON_ROW: int = 1
+GROUND_ROW: int = 2
+
+##
+## === DATA TYPES
+##
+
+
+@dataclass(frozen=True)
+class BackdropNoise:
+    """
+    A smooth, random pattern that brightens some directions and darkens others; it changes the brightness, not the hue.
+
+    Fields
+    ---
+    - `width`:
+        The typical size of a patch, in radians.
+
+    - `strength`:
+        The typical change in brightness, as a fraction. Above about 0.3, some patches become fully black.
+
+    - `seed`:
+        The same seed always gives the same pattern.
+    """
+
+    width: float = 0.3
+    strength: float = 0.25
+    seed: int = 1
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if not self.width > 0.0:
+            raise ValueError(f"`width` must be positive; got {self.width}.")
+        if not self.strength >= 0.0:
+            raise ValueError(f"`strength` must not be negative; got {self.strength}.")
+
+
+class BackdropParams(NamedTuple):
+    """
+    What the compiled loops need to know about a backdrop.
+
+    Fields
+    ---
+    - `colors`:
+        Shape (3, 3); one colour in each of the rows named by `ZENITH_ROW`, `HORIZON_ROW` and `GROUND_ROW`. Compiled parallel loops cannot take a tuple inside a tuple, so this is one array.
+
+    - `wave_vectors`:
+        Shape (num_waves, 3); there are no waves if there is no noise.
+
+    - `wave_phases`:
+        Shape (num_waves,).
+    """
+
+    colors: NDArray[Any]
+    falloff: float
+    wave_vectors: NDArray[Any]
+    wave_phases: NDArray[Any]
+    wave_amplitude: float
+
+
+@dataclass(frozen=True)
+class Backdrop:
+    """
+    What surrounds a scene: a colour for each direction, fixed in space and infinitely far away.
+
+    Rotating the camera shows another part of it. Zooming and panning do not, because it is too far away for that to matter. Colours are red, green, and blue, and may be brighter than 1.
+
+    Fields
+    ---
+    - `ground_color`:
+        The colour of every direction below the horizon; `None` continues the colour of the horizon.
+
+    - `falloff`:
+        How quickly the colour of the horizon gives way to that of the zenith; larger keeps it closer to the horizon.
+    """
+
+    zenith_color: Vector
+    horizon_color: Vector
+    ground_color: Vector | None = None
+    falloff: float = 3.5
+    noise: BackdropNoise | None = None
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if not self.falloff >= 0.0:
+            raise ValueError(f"`falloff` must not be negative; got {self.falloff}.")
+
+    @cached_property
+    def params(
+        self,
+    ) -> BackdropParams:
+        """The same backdrop, in the form that `compute_backdrop_color` takes."""
+        wave_vectors, wave_phases = _generate_waves(self.noise)
+        return BackdropParams(
+            colors=numpy.array(
+                [
+                    self.zenith_color,
+                    self.horizon_color,
+                    self.horizon_color if self.ground_color is None else self.ground_color,
+                ],
+                dtype=numpy.float64,
+            ),
+            falloff=self.falloff,
+            wave_vectors=wave_vectors,
+            wave_phases=wave_phases,
+            ## the average of cos^2 is a half, so this makes the standard deviation equal to `strength`
+            wave_amplitude=0.0 if self.noise is None else self.noise.strength * math.sqrt(2.0 / NUM_WAVES),
+        )
+
+    def compute_colors(
+        self,
+        ray_directions: FloatArray,
+    ) -> FloatArray:
+        """Compute the colour in each direction; unit vectors of shape (num_rays, 3) in, colours of the same shape out."""
+        return _compute_backdrop_colors(ray_directions, self.params)
+
+
+def create_solid_backdrop(
+    color: Vector,
+    *,
+    noise: BackdropNoise | None = None,
+) -> Backdrop:
+    """Create a backdrop with the same colour in every direction."""
+    return Backdrop(
+        zenith_color=color,
+        horizon_color=color,
+        noise=noise,
+    )
+
+
+##
+## === NOISE
+##
+
+
+def _generate_waves(
+    noise: BackdropNoise | None,
+) -> tuple[FloatArray, FloatArray]:
+    """
+    Generate waves that run through space in random directions; their sum is the noise.
+
+    The pattern is read off where a direction meets a sphere of radius 1, so it has no seam and no poles. Wave vectors drawn from a Gaussian make the correlation between two points a Gaussian of the distance between them, with `width` as its standard deviation.
+    """
+    if noise is None:
+        return numpy.zeros((0, 3)), numpy.zeros(0)
+    random_generator = numpy.random.default_rng(noise.seed)
+    wave_vectors = random_generator.normal(
+        scale=1.0 / noise.width,
+        size=(NUM_WAVES, 3),
+    )
+    wave_phases = random_generator.uniform(
+        high=2.0 * math.pi,
+        size=NUM_WAVES,
+    )
+    return wave_vectors, wave_phases
+
+
+##
+## === COMPILED LOOPS
+##
+
+
+@numba.njit(error_model="numpy")
+def compute_backdrop_color(
+    direction: Vector,
+    params: BackdropParams,
+) -> Vector:
+    """Compute the colour in one direction, a unit vector. It is compiled, so that other compiled loops can call it."""
+    brightness = 1.0
+    for wave_index in range(params.wave_phases.shape[0]):
+        brightness += params.wave_amplitude * numpy.cos(
+            params.wave_vectors[wave_index, 0] * direction[0] +
+            params.wave_vectors[wave_index, 1] * direction[1] +
+            params.wave_vectors[wave_index, 2] * direction[2] + params.wave_phases[wave_index],
+        )
+    brightness = max(brightness, 0.0)
+    colors = params.colors
+    if direction[2] < 0.0:
+        return (
+            brightness * colors[GROUND_ROW, 0],
+            brightness * colors[GROUND_ROW, 1],
+            brightness * colors[GROUND_ROW, 2],
+        )
+    horizon_weight = numpy.exp(-params.falloff * direction[2])
+    zenith_weight = 1.0 - horizon_weight
+    return (
+        brightness * (zenith_weight * colors[ZENITH_ROW, 0] + horizon_weight * colors[HORIZON_ROW, 0]),
+        brightness * (zenith_weight * colors[ZENITH_ROW, 1] + horizon_weight * colors[HORIZON_ROW, 1]),
+        brightness * (zenith_weight * colors[ZENITH_ROW, 2] + horizon_weight * colors[HORIZON_ROW, 2]),
+    )
+
+
+@numba.njit(
+    parallel=True,
+    error_model="numpy",
+)
+def _compute_backdrop_colors(
+    ray_directions: NDArray[Any],
+    params: BackdropParams,
+) -> NDArray[Any]:
+    num_rays = ray_directions.shape[0]
+    ray_colors = numpy.empty((num_rays, 3))
+    for ray_index in numba.prange(num_rays):
+        color = compute_backdrop_color(
+            (ray_directions[ray_index, 0], ray_directions[ray_index, 1], ray_directions[ray_index, 2]),
+            params,
+        )
+        for channel_index in range(3):
+            ray_colors[ray_index, channel_index] = color[channel_index]
+    return ray_colors
+
+
+## } MODULE
