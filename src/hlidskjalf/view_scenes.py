@@ -5,17 +5,21 @@
 ##
 
 ## stdlib
+import os
 import time
 from collections.abc import Callable
 from typing import TypeAlias
 
 ## third-party
 import numpy
-import pygame
 
 ## local
 from hlidskjalf import create_camera_rays, move_camera
 from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
+
+## pygame prints a greeting when it is imported, unless this is set first
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+import pygame  # noqa: E402
 
 ##
 ## === TYPE ALIASES
