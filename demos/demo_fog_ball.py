@@ -2,7 +2,7 @@
 """
 Render a uniform ball of fog beside one that thins towards its edge, against a bright background.
 
-Run it with `uv run demos/render_fog_ball.py`; the picture is saved to `figures/fog_balls.png`.
+Run it with `uv run demos/demo_fog_ball.py`; the picture is saved next to it.
 """
 
 ##
@@ -46,7 +46,7 @@ CAMERA: OrbitCamera = OrbitCamera(
     num_pixels_z=450,
 )
 NUM_STEPS: int = 64
-FIGURE_PATH: Path = Path(__file__).parent.parent / "figures" / "fog_balls.png"
+FIGURE_PATH: Path = Path(__file__).parent / "fog_balls.png"
 
 ##
 ## === FOG
@@ -119,7 +119,6 @@ def main() -> None:
         )
         ax.set_title(title)
         ax.axis("off")
-    FIGURE_PATH.parent.mkdir(exist_ok=True)
     fig.savefig(FIGURE_PATH, dpi=200)
     mpl_plot.close(fig)
     manage_log.log_outcome(

@@ -2,7 +2,7 @@
 """
 Open a window on a cube of made-up turbulence; drag to rotate it and scroll to zoom.
 
-Run it with `uv run demos/view_turbulent_cube.py`. The first picture takes a few seconds, while the loops compile.
+Run it with `uv run demos/demo_turbulent_cube_window.py`. The first picture takes a few seconds, while the loops compile.
 """
 
 ##
@@ -15,6 +15,7 @@ import numpy
 
 ## personal
 from huginn import manage_log
+from jormi.ww_arrays.uniform_grid.farrays_3d import filter_farrays, generate_farrays
 
 ## local
 from hlidskjalf import view_scenes, volume_scene
@@ -25,8 +26,12 @@ from hlidskjalf.scene_types import Box, FloatArray, OrbitCamera
 ##
 
 NUM_CELLS: int = 128
-## the power in each mode of a turbulent field falls as k^(-11/3)
-AMPLITUDE_EXPONENT: float = -11.0 / 6.0
+## the energy at each wavenumber falls as in Kolmogorov's turbulence
+SPECTRUM_EXPONENT: float = -5.0 / 3.0
+## the largest structures are about this fraction of the box; smaller ones fill the box more evenly
+LARGEST_STRUCTURE: float = 1.0 / 2.0
+## the same seed always gives the same cube
+SEED: int = 9
 LOG_DENSITY_SCATTER: float = 1.2
 MAX_EXTINCTION: float = 25.0
 
@@ -35,40 +40,28 @@ MAX_EXTINCTION: float = 25.0
 ##
 
 
-def generate_turbulent_density(
-    *,
-    num_cells: int,
-    seed: int,
-) -> FloatArray:
-    """Generate a lognormal density with the spectrum of turbulence; its median is 1."""
-    random_generator = numpy.random.default_rng(seed)
-    modes_full = num_cells * numpy.fft.fftfreq(num_cells)
-    modes_half = num_cells * numpy.fft.rfftfreq(num_cells)
-    k_magn = numpy.sqrt(
-        modes_full[:, numpy.newaxis, numpy.newaxis]**2 + modes_full[numpy.newaxis, :, numpy.newaxis]**2 +
-        modes_half[numpy.newaxis, numpy.newaxis, :]**2,
+def generate_log_density() -> FloatArray:
+    """Generate the logarithm of a lognormal density with the spectrum of turbulence; the median density is 1."""
+    resolution = (NUM_CELLS, NUM_CELLS, NUM_CELLS)
+    ## `jormi` draws from the shared random generator of numpy
+    numpy.random.seed(SEED)
+    log_density = filter_farrays.compute_bandpass_filtered_sarray(
+        sarray_3d=generate_farrays.generate_powerlaw_random_3d_sarray(
+            resolution=resolution,
+            spectrum_exponent=SPECTRUM_EXPONENT,
+        ),
+        resolution_3d=resolution,
+        ## a wave with wavenumber k fits into the box k times
+        k_min=1.0 / LARGEST_STRUCTURE,
+        k_max=float(NUM_CELLS),  # beyond the smallest waves on the grid, so none of those are lost
     )
-    ## the mean has no direction to vary in, so it is left out
-    k_magn[0, 0, 0] = numpy.inf
-    white_noise = random_generator.normal(size=(num_cells, num_cells, num_cells))
-    log_density = numpy.fft.irfftn(
-        numpy.fft.rfftn(white_noise) * k_magn**AMPLITUDE_EXPONENT,
-        s=white_noise.shape,
-        axes=(0, 1, 2),
-    )
-    return numpy.exp(LOG_DENSITY_SCATTER * log_density / numpy.std(log_density))
+    return LOG_DENSITY_SCATTER * log_density / float(numpy.std(log_density))
 
 
 def make_turbulent_scene() -> volume_scene.VolumeScene:
-    log_density = numpy.log(
-        generate_turbulent_density(
-            num_cells=NUM_CELLS,
-            seed=1,
-        ),
-    )
     table_positions = numpy.linspace(0.0, 1.0, 256)
     return volume_scene.VolumeScene(
-        values=log_density,
+        values=generate_log_density(),
         box=Box(
             lower_corner=(-0.5, -0.5, -0.5),
             upper_corner=(0.5, 0.5, 0.5),
