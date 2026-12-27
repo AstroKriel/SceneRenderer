@@ -15,7 +15,6 @@ import numpy
 
 ## personal
 from huginn import manage_log
-from jormi.ww_arrays.uniform_grid.farrays_3d import filter_farrays, generate_farrays
 
 ## local
 from hlidskjalf import view_scenes, volume_scene
@@ -42,19 +41,23 @@ MAX_EXTINCTION: float = 25.0
 
 def generate_log_density() -> FloatArray:
     """Generate the logarithm of a lognormal density with the spectrum of turbulence; the median density is 1."""
-    resolution = (NUM_CELLS, NUM_CELLS, NUM_CELLS)
-    ## `jormi` draws from the shared random generator of numpy
-    numpy.random.seed(SEED)
-    log_density = filter_farrays.compute_bandpass_filtered_sarray(
-        sarray_3d=generate_farrays.generate_powerlaw_random_3d_sarray(
-            resolution=resolution,
-            spectrum_exponent=SPECTRUM_EXPONENT,
-        ),
-        resolution_3d=resolution,
-        ## a wave with wavenumber k fits into the box k times
-        k_min=1.0 / LARGEST_STRUCTURE,
-        k_max=float(NUM_CELLS),  # beyond the smallest waves on the grid, so none of those are lost
+    ## the number of waves that fit into the box along each axis
+    wavenumbers = numpy.fft.fftfreq(NUM_CELLS, d=1.0 / NUM_CELLS)
+    k_x, k_y, k_z = numpy.meshgrid(
+        wavenumbers,
+        wavenumbers,
+        wavenumbers,
+        indexing="ij",
     )
+    k_magnitudes = numpy.sqrt(k_x**2 + k_y**2 + k_z**2)
+    is_small_enough = k_magnitudes >= 1.0 / LARGEST_STRUCTURE
+    ## a shell of radius k holds about k^2 waves, so each carries energy k^(exponent - 2), and its amplitude is the root
+    amplitudes = numpy.zeros_like(k_magnitudes)
+    amplitudes[is_small_enough] = k_magnitudes[is_small_enough]**(0.5 * (SPECTRUM_EXPONENT - 2.0))
+    random_generator = numpy.random.RandomState(SEED)
+    real_parts = random_generator.standard_normal(amplitudes.shape)
+    imaginary_parts = random_generator.standard_normal(amplitudes.shape)
+    log_density = numpy.fft.ifftn(amplitudes * (real_parts + 1j * imaginary_parts)).real
     return LOG_DENSITY_SCATTER * log_density / float(numpy.std(log_density))
 
 

@@ -6,7 +6,7 @@ Projects that render a three-dimensional scene all need a camera, a window to mo
 |---|---|
 | ![a mirror ball seen from all the way around](./gallery/mirror_ball.gif) | ![a cube of synthetic turbulence](./gallery/turbulent_cube.png) |
 
-The turbulence is a random field with a Kolmogorov spectrum, made with [`jormi`](https://github.com/AstroKriel/PythonHelpers). For a project built on `hlidskjalf`, see the [Mandelbulb](https://github.com/AstroKriel/Mandelbulb).
+The turbulence is a random field with a Kolmogorov spectrum. For a project built on `hlidskjalf`, see the [Mandelbulb](https://github.com/AstroKriel/Mandelbulb).
 
 ---
 
@@ -19,6 +19,8 @@ git clone https://github.com/AstroKriel/SceneRenderer.git
 cd SceneRenderer
 uv sync
 ```
+
+A project that opens a window depends on `hlidskjalf[interactive]`, which adds `pygame-ce`. One that only saves pictures depends on plain `hlidskjalf`.
 
 ---
 
