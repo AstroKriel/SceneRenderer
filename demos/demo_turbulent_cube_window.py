@@ -1,6 +1,6 @@
 ## { SCRIPT
 """
-Open a window on a cube of made-up turbulence; drag to rotate it and scroll to zoom.
+Open a window on a cube of synthetic turbulence; drag to rotate it and scroll to zoom.
 
 Run it with `uv run demos/demo_turbulent_cube_window.py`. The first picture takes a few seconds, while the loops compile.
 """
@@ -36,7 +36,7 @@ LOG_DENSITY_SCATTER: float = 1.2
 MAX_EXTINCTION: float = 25.0
 
 ##
-## === MADE-UP TURBULENCE
+## === SYNTHETIC TURBULENCE
 ##
 
 
@@ -82,7 +82,7 @@ def make_turbulent_scene() -> volume_scene.VolumeScene:
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    manage_log.log_task("opening a cube of made-up turbulence; press escape to stop")
+    manage_log.log_task("opening a cube of synthetic turbulence; press escape to stop")
     viewer = view_scenes.SceneViewer(
         make_turbulent_scene(),
         camera=OrbitCamera(
