@@ -66,6 +66,8 @@ camera = OrbitCamera(
 view_scenes.SceneViewer(scene, camera=camera).run()
 ```
 
+The box can have any lengths, and any number of cells along each axis. To draw its edges, also pass `VolumeScene` a `wireframe`, such as `Wireframe(line_width=0.005, color=(0.0, 0.0, 0.0))` from `hlidskjalf.wireframe`. Edges behind the box are dimmed by the values in front of them.
+
 To save a picture instead, pass the same scene and camera to `render_pictures.render_picture`. Both take `num_passes`, the number of pictures to average, which smooths edges and noise.
 
 ### Showing your own scene
