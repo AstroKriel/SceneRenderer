@@ -6,7 +6,7 @@
 |---|---|
 | ![a mirror ball seen from all the way around](./gallery/mirror_ball.gif) | ![a cube of made-up turbulence](./gallery/turbulent_cube.png) |
 
-Both are made entirely by this project. The [Mandelbulb](https://github.com/AstroKriel/Mandelbulb) project uses `hlidskjalf` to show a fractal.
+Both are rendered entirely by this project. The turbulence is random numbers with the spectrum of Kolmogorov's turbulence, made with [`jormi`](https://github.com/AstroKriel/PythonHelpers). The [Mandelbulb](https://github.com/AstroKriel/Mandelbulb) project uses `hlidskjalf` to show a fractal.
 
 A feature belongs here only if it is about rendering or viewing, and at least two projects need it.
 
