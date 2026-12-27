@@ -32,6 +32,7 @@ packages = ["src/hlidskjalf"]
 [dependency-groups]
 dev = [
   "basedpyright>=1.0",
+  "cmasher>=1.9.2",
   "huginn",
   "pillow>=13.0.0",
   "pygame-ce>=2.5",
