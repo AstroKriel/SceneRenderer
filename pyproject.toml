@@ -12,10 +12,9 @@ dependencies = [
   "pygame-ce>=2.5",
 ]
 
-## huginn and jormi are pinned to a commit until their first tagged release
+## huginn is pinned to a commit until its first tagged release
 [tool.uv.sources]
 huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
-jormi = { git = "https://github.com/AstroKriel/PythonHelpers.git", rev = "a0c5cfa853866ecac4a9e7e196a119b1f5d9f641" }
 
 [build-system]
 requires = ["hatchling"]
@@ -31,7 +30,6 @@ packages = ["src/hlidskjalf"]
 dev = [
   "basedpyright>=1.0",
   "huginn",
-  "jormi",
   "pillow>=13.0.0",
   "pytest>=9.0.2",
 ]
