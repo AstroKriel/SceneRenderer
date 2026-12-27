@@ -17,6 +17,7 @@ from numpy.typing import NDArray
 from hlidskjalf import _march_volumes, compute_intersections
 from hlidskjalf.backdrop import Backdrop, create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
+from hlidskjalf.wireframe import Wireframe, compute_wireframe_distances
 
 ##
 ## === GLOBAL PARAMS
@@ -86,6 +87,9 @@ class VolumeScene:
 
     - `steps_per_cell`:
         How many times a ray samples the grid as it crosses the narrowest side of a cell.
+
+    - `wireframe`:
+        Lines along the edges of `box`, dimmed by whatever is in front of them; `None` draws none.
     """
 
     values: NDArray[Any]
@@ -93,6 +97,7 @@ class VolumeScene:
     transfer_table: TransferTable
     backdrop: Backdrop = BLACK_BACKDROP
     steps_per_cell: float = 1.0
+    wireframe: Wireframe | None = None
 
     def __post_init__(
         self,
@@ -129,6 +134,17 @@ class VolumeScene:
             ray_directions=ray_directions,
             box=self.box,
         )
+        behind_colors = self.backdrop.compute_colors(ray_directions)
+        if self.wireframe is not None:
+            wireframe_distances = compute_wireframe_distances(
+                ray_origin=ray_origin,
+                ray_directions=ray_directions,
+                box=self.box,
+                line_width=self.wireframe.line_width,
+            )
+            ## a line is solid, so the ray ends there: only what lies in front of it can dim it
+            exit_distances = numpy.clip(wireframe_distances, enter_distances, exit_distances)
+            behind_colors[numpy.isfinite(wireframe_distances)] = self.wireframe.color
         ray_colors, transmittances = _march_volumes.march_rays(
             values=self.values,
             lower_corner=numpy.array(self.box.lower_corner),
@@ -142,7 +158,7 @@ class VolumeScene:
             extinction_table=self.transfer_table.extinctions,
             step_length=float(numpy.min(self.cell_widths)) / self.steps_per_cell,
         )
-        return ray_colors + transmittances[:, numpy.newaxis] * self.backdrop.compute_colors(ray_directions)
+        return ray_colors + transmittances[:, numpy.newaxis] * behind_colors
 
 
 ## } MODULE
