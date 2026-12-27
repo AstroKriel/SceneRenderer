@@ -9,8 +9,11 @@ dependencies = [
   "matplotlib>=3.10",
   "numba>=0.68.1",
   "numpy>=2.2",
-  "pygame-ce>=2.5",
 ]
+
+## only needed to open a window, with `view_scenes.py`; saving pictures works without it
+[project.optional-dependencies]
+interactive = ["pygame-ce>=2.5"]
 
 ## huginn is pinned to a commit until its first tagged release
 [tool.uv.sources]
@@ -31,6 +34,7 @@ dev = [
   "basedpyright>=1.0",
   "huginn",
   "pillow>=13.0.0",
+  "pygame-ce>=2.5",
   "pytest>=9.0.2",
 ]
 

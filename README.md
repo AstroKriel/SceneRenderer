@@ -20,6 +20,8 @@ cd SceneRenderer
 uv sync
 ```
 
+A project that opens a window depends on `hlidskjalf[interactive]`, which adds `pygame-ce`. One that only saves pictures depends on plain `hlidskjalf`.
+
 ---
 
 ## Quick start

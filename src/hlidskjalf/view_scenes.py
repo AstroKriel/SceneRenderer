@@ -19,7 +19,13 @@ from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
 
 ## pygame prints a greeting when it is imported, unless this is set first
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
-import pygame  # noqa: E402
+
+try:
+    import pygame
+except ModuleNotFoundError as error:
+    raise ModuleNotFoundError(
+        "opening a window needs `pygame`, which is optional; depend on `hlidskjalf[interactive]` to install it.",
+    ) from error
 
 ##
 ## === TYPE ALIASES
