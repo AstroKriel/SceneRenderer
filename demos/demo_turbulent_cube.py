@@ -1,6 +1,6 @@
 ## { SCRIPT
 """
-Save a picture of a cube of made-up turbulence.
+Save a picture of a cube of synthetic turbulence.
 
 Run it with `uv run demos/demo_turbulent_cube.py`; the picture is saved next to it. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first.
 """
@@ -46,7 +46,7 @@ CAMERA: OrbitCamera = OrbitCamera(
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    manage_log.log_task("rendering a cube of made-up turbulence")
+    manage_log.log_task("rendering a cube of synthetic turbulence")
     picture_path = OUTPUT_DIR / "turbulent_cube.png"
     render_pictures.save_picture(
         render_pictures.render_picture(

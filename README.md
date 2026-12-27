@@ -1,40 +1,86 @@
 # SceneRenderer (`hlidskjalf`; Odin's high seat)
 
-`hlidskjalf` is a Python library for turning a 3D scene into a picture that you can move around in. It never knows what the scene is: a fractal, a cloud, and a cube from a simulation all look the same to it.
+Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these for any scene that can say what colour arrives along a ray, such as a fractal, a cloud, or a cube from a simulation. It runs on the CPU, and is limited to viewing: it rotates, pans and zooms, while each project decides what its scene looks like.
 
-| a mirror ball in front of a backdrop | a cube of made-up turbulence |
+| a mirror ball in front of a backdrop | a cube of synthetic turbulence |
 |---|---|
-| ![a mirror ball seen from all the way around](./gallery/mirror_ball.gif) | ![a cube of made-up turbulence](./gallery/turbulent_cube.png) |
+| ![a mirror ball seen from all the way around](./gallery/mirror_ball.gif) | ![a cube of synthetic turbulence](./gallery/turbulent_cube.png) |
 
-Both are rendered entirely by this project. The turbulence is random numbers with the spectrum of Kolmogorov's turbulence, made with [`jormi`](https://github.com/AstroKriel/PythonHelpers). The [Mandelbulb](https://github.com/AstroKriel/Mandelbulb) project uses `hlidskjalf` to show a fractal.
-
-A feature belongs here only if it is about rendering or viewing, and at least two projects need it.
+The turbulence is a random field with a Kolmogorov spectrum, made with [`jormi`](https://github.com/AstroKriel/PythonHelpers). For a project built on `hlidskjalf`, see the [Mandelbulb](https://github.com/AstroKriel/Mandelbulb).
 
 ---
 
 ## Getting set up
 
+Clone the repository and install the library, along with what the demos need, using [uv](https://docs.astral.sh/uv/):
+
 ```bash
+git clone https://github.com/AstroKriel/SceneRenderer.git
+cd SceneRenderer
 uv sync
 ```
 
-Open a window on the mirror ball, or on the turbulence. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop:
+---
+
+## Quick start
+
+### Exploring an example
 
 ```bash
-uv run demos/demo_mirror_ball_window.py
 uv run demos/demo_turbulent_cube_window.py
 ```
 
-The other demos save their figures next to themselves, where git ignores them:
+Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. `demo_mirror_ball_window.py` opens the mirror ball in the same way, and the other scripts in `demos/` save figures next to themselves.
 
-```bash
-uv run demos/demo_turbulent_cube.py
-uv run demos/demo_mirror_ball.py
-uv run demos/demo_backdrops.py
-uv run demos/demo_fog_ball.py
+### Showing a cube of values
+
+`VolumeScene` renders values on a uniform grid, where a `TransferTable` sets the colour and extinction of each value:
+
+```python
+import numpy
+from hlidskjalf import view_scenes, volume_scene
+from hlidskjalf.scene_types import Box, OrbitCamera
+
+fractions = numpy.linspace(0.0, 1.0, 256)
+scene = volume_scene.VolumeScene(
+    values=numpy.random.default_rng(1).random((32, 32, 32)),
+    box=Box(
+        lower_corner=(-0.5, -0.5, -0.5),
+        upper_corner=(0.5, 0.5, 0.5),
+    ),
+    transfer_table=volume_scene.TransferTable(
+        value_bounds=(0.0, 1.0),
+        colors=numpy.stack([fractions, fractions**2, 1.0 - fractions], axis=1),
+        extinctions=20.0 * fractions**4,
+    ),
+)
+camera = OrbitCamera(
+    target=(0.0, 0.0, 0.0),
+    distance=2.2,
+    azimuth=0.6,
+    elevation=0.4,
+    field_of_view=0.8,
+    num_pixels_x=800,
+    num_pixels_z=600,
+)
+view_scenes.SceneViewer(scene, camera=camera).run()
 ```
 
-To renew the figures in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of `demo_mirror_ball.py` and `demo_turbulent_cube.py`, and run them again.
+To save a picture instead, pass the same scene and camera to `render_pictures.render_picture`. Both take `num_passes`, the number of pictures to average, which smooths edges and noise.
+
+### Showing your own scene
+
+Write a class with a `compute_ray_colors` method, as described by `Scene` in `src/hlidskjalf/scene_types.py`. It takes the origin and directions of the rays, and returns one colour per ray. If those colours can be brighter than 1, also pass `SceneViewer` a `display_fn` that maps them to between 0 and 1.
+
+### Adding a backdrop
+
+A `Backdrop` gives every direction a colour, either solid or a gradient from the horizon to the zenith, with optional noise. It is fixed in space, so rotating the view is like turning around inside it. `VolumeScene` and `MirrorBallScene` take one as `backdrop`, and your own scene can call `backdrop.compute_colors`.
+
+> **Note:** a gradient looks the same all the way around, so sideways rotation only shows in the backdrop if it has noise.
+
+---
+
+## Running the test suite
 
 Run the unit tests:
 
@@ -42,68 +88,23 @@ Run the unit tests:
 uv run pytest
 ```
 
-Run the validation tests, which also save convergence plots to `figures/`:
+Run the validation tests, which compare with exact solutions and save convergence plots to `figures/`:
 
 ```bash
-uv run vtests/test_fog_ball.py
-uv run vtests/test_volume_scene.py
+uv run vtests/run_all.py
 ```
-
----
-
-## Showing your own scene
-
-Anything with a `compute_ray_colors` method can be shown, as described by `Scene` in `scene_types.py`: it is given where the rays start and which way they go, and returns one colour per ray. `VolumeScene` does this for a cube of values. Then:
-
-- `render_pictures.render_picture` makes one picture;
-- `view_scenes.SceneViewer` opens a window.
-
-Both take `num_passes`, the number of pictures to average. Averaging smooths jagged edges, and lets a scene follow random light paths: each picture is noisy, but the average is not. A scene that returns light brighter than 1 needs a `display_fn` to turn the average into colours.
-
----
-
-## Putting a backdrop behind it
-
-A `Backdrop` is a colour for each direction: one solid colour, or a gradient from the horizon to the zenith, with a smooth random pattern on top if you want one. It is fixed in space and infinitely far away, so rotating the camera is like turning around inside it.
-
-A gradient looks the same all the way around, so only the pattern shows that you are moving sideways. `demo_backdrops.py` shows this with a mirror ball.
-
-A scene decides where its light rays end up, so each kind of scene has to ask the backdrop for a colour itself:
-
-- `VolumeScene` and `MirrorBallScene` take a `backdrop`;
-- your own scene can call `backdrop.compute_colors` for many rays at once;
-- a compiled loop can call `compute_backdrop_color` for one ray, with `backdrop.params`. This is how to follow light that has bounced.
 
 ---
 
 ## Project layout
 
 ```text
-<project>/
-├── demos/
-│   ├── demo_mirror_ball.py  # an animation of a mirror ball, from all the way around
-│   ├── demo_mirror_ball_window.py  # opens a window on it
-│   ├── demo_backdrops.py  # the mirror ball in front of three backdrops
-│   ├── demo_turbulent_cube.py  # a picture of a cube of made-up turbulence
-│   ├── demo_turbulent_cube_window.py  # opens a window on it
-│   └── demo_fog_ball.py  # a picture of two balls of fog
-├── gallery/  # the figures on this page
-├── src/
-│   └── hlidskjalf/
-│       ├── scene_types.py  # the ball, the box, the orbiting camera, and what a scene must be able to do
-│       ├── compute_intersections.py  # where rays enter and leave a shape
-│       ├── compute_transmittance.py  # how much light survives along a ray
-│       ├── create_camera_rays.py  # where the camera sits, and one ray per pixel
-│       ├── backdrop.py  # the colour of what surrounds a scene, in each direction
-│       ├── mirror_ball.py  # a ball that reflects its backdrop
-│       ├── volume_scene.py  # a cube of values that glow and block light
-│       ├── _march_volumes.py  # the compiled loops behind it
-│       ├── interpolate_grids.py  # the value between cell centres, for compiled loops
-│       ├── render_pictures.py  # one picture of a scene, and saving it
-│       ├── move_camera.py  # rotate, zoom, and use fewer pixels
-│       └── view_scenes.py  # the window
+SceneRenderer/
+├── src/hlidskjalf/  # the camera, the window, and the scenes that come with it
+├── demos/  # scripts that show what the library does
+├── gallery/  # the figures above
 ├── utests/  # unit tests
-└── vtests/  # comparison with exact answers
+└── vtests/  # validation tests
 ```
 
 ---
