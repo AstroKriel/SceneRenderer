@@ -2,7 +2,7 @@
 """
 Save an animation of a mirror ball seen from all the way around, which shows everything behind the viewer too.
 
-Run it with `uv run demos/demo_mirror_ball.py`; the animation is saved next to it.
+Run it with `uv run demos/demo_mirror_ball.py`; the animation is saved next to it. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first.
 """
 
 ##
@@ -31,9 +31,12 @@ from hlidskjalf.scene_types import Ball, OrbitCamera
 ## === GLOBAL PARAMS
 ##
 
-NUM_PIXELS_X: int = 480
-NUM_PASSES: int = 8
-NUM_FRAMES: int = 48
+## a larger, smoother animation, for the gallery
+SAVE_TO_GALLERY: bool = False
+OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
+NUM_PIXELS_X: int = 480 if SAVE_TO_GALLERY else 240
+NUM_PASSES: int = 8 if SAVE_TO_GALLERY else 2
+NUM_FRAMES: int = 48 if SAVE_TO_GALLERY else 24
 ORBIT_SECONDS: float = 4.8
 CAMERA: OrbitCamera = OrbitCamera(
     target=(0.0, 0.0, 0.0),
@@ -69,7 +72,7 @@ def main() -> None:
         )
         pixels = numpy.round(255.0 * numpy.clip(picture, 0.0, 1.0)).astype(numpy.uint8)
         frames.append(Image.fromarray(pixels))
-    animation_path = Path(__file__).parent / "mirror_ball.gif"
+    animation_path = OUTPUT_DIR / "mirror_ball.gif"
     frames[0].save(
         animation_path,
         save_all=True,

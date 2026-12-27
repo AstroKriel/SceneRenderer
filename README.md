@@ -2,11 +2,11 @@
 
 `hlidskjalf` is a Python library for turning a 3D scene into a picture that you can move around in. It never knows what the scene is: a fractal, a cloud, and a cube from a simulation all look the same to it.
 
-<p align="center">
-  <img src="./gallery/turbulent_cube.png" width="80%" alt="A cube of made-up turbulence">
-</p>
+| a mirror ball in front of a backdrop | a cube of made-up turbulence |
+|---|---|
+| ![a mirror ball seen from all the way around](./gallery/mirror_ball.gif) | ![a cube of made-up turbulence](./gallery/turbulent_cube.png) |
 
-This is a cube of made-up turbulence. The [Mandelbulb](https://github.com/AstroKriel/Mandelbulb) project uses `hlidskjalf` to show a fractal.
+Both are made entirely by this project. The [Mandelbulb](https://github.com/AstroKriel/Mandelbulb) project uses `hlidskjalf` to show a fractal.
 
 A feature belongs here only if it is about rendering or viewing, and at least two projects need it.
 
@@ -34,7 +34,7 @@ uv run demos/demo_backdrops.py
 uv run demos/demo_fog_ball.py
 ```
 
-To renew the picture in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of `demo_turbulent_cube.py`, and run it again.
+To renew the figures in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of `demo_mirror_ball.py` and `demo_turbulent_cube.py`, and run them again.
 
 Run the unit tests:
 
@@ -87,7 +87,7 @@ A scene decides where its light rays end up, so each kind of scene has to ask th
 │   ├── demo_turbulent_cube.py  # a picture of a cube of made-up turbulence
 │   ├── demo_turbulent_cube_window.py  # opens a window on it
 │   └── demo_fog_ball.py  # a picture of two balls of fog
-├── gallery/  # the picture on this page
+├── gallery/  # the figures on this page
 ├── src/
 │   └── hlidskjalf/
 │       ├── scene_types.py  # the ball, the box, the orbiting camera, and what a scene must be able to do
