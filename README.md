@@ -3,12 +3,10 @@
 Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these for any scene that can say what colour arrives along a ray, such as a fractal, a cloud, or a cube from a simulation. It runs on the CPU, and is limited to viewing: it rotates, pans and zooms, while each project decides what its scene looks like.
 
 <p align="center">
-  <a href="./gallery/mirror_ball.gif"><img src="./gallery/mirror_ball.gif" width="32%" alt="A mirror ball in front of a backdrop, seen from all the way around"></a>
-  <a href="./gallery/turbulent_cube-backdrop=black.png"><img src="./gallery/turbulent_cube-backdrop=black.png" width="32%" alt="A cube of synthetic turbulence on black"></a>
-  <a href="./gallery/turbulent_cube-backdrop=white.png"><img src="./gallery/turbulent_cube-backdrop=white.png" width="32%" alt="The same cube on white, with dense gas in orange and thin gas in green"></a>
+  <img src="./gallery/turbulent_cube.png" width="60%" alt="A cube of synthetic turbulence on white, with lines along its edges">
 </p>
 
-From left to right: a mirror ball in front of a backdrop, and the same cube of synthetic turbulence on black and on white. The turbulence is a random field with a Kolmogorov spectrum. On black, only the dense gas shows; on white, dense gas is orange, thin gas is green, and gas in between is clear. For a project built on `hlidskjalf`, see the [Mandelbulb](https://github.com/AstroKriel/Mandelbulb).
+The figure shows a random field with a Kolmogorov spectrum, darker where it is denser. For a project built on `hlidskjalf`, see the [Mandelbulb](https://github.com/AstroKriel/Mandelbulb).
 
 ---
 

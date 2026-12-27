@@ -10,6 +10,7 @@ Run it with `uv run demos/demo_turbulent_cube_window.py`. The first picture take
 ##
 
 ## third-party
+import cmasher  # noqa: F401  # pyright: ignore[reportUnusedImport]  # adds its colour maps to matplotlib
 import matplotlib
 import numpy
 
@@ -18,7 +19,9 @@ from huginn import manage_log
 
 ## local
 from hlidskjalf import view_scenes, volume_scene
+from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray, OrbitCamera
+from hlidskjalf.wireframe import Wireframe
 
 ##
 ## === GLOBAL PARAMS
@@ -62,6 +65,7 @@ def generate_log_density() -> FloatArray:
 
 
 def make_turbulent_scene() -> volume_scene.VolumeScene:
+    """Make the cube on white, darker where it is denser, with lines along its edges."""
     table_positions = numpy.linspace(0.0, 1.0, 256)
     return volume_scene.VolumeScene(
         values=generate_log_density(),
@@ -71,9 +75,14 @@ def make_turbulent_scene() -> volume_scene.VolumeScene:
         ),
         transfer_table=volume_scene.TransferTable(
             value_bounds=(-1.0, 4.0),
-            colors=matplotlib.colormaps["inferno"](table_positions)[:, :3],
+            colors=matplotlib.colormaps["cmr.ocean_r"](table_positions)[:, :3],
             ## a steep rise hides the thin gas, so the dense filaments can be seen
             extinctions=MAX_EXTINCTION * table_positions**3,
+        ),
+        backdrop=create_solid_backdrop((1.0, 1.0, 1.0)),
+        wireframe=Wireframe(
+            line_width=0.006,
+            color=(0.0, 0.0, 0.0),
         ),
     )
 
@@ -90,10 +99,10 @@ def main() -> None:
         make_turbulent_scene(),
         camera=OrbitCamera(
             target=(0.0, 0.0, 0.0),
-            distance=2.2,
+            distance=2.9,
             azimuth=0.6,
             elevation=0.4,
-            field_of_view=0.8,
+            field_of_view=0.66,
             num_pixels_x=800,
             num_pixels_z=600,
         ),
