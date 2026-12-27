@@ -2,11 +2,11 @@
 
 `hlidskjalf` is a Python library for turning a 3D scene into a picture that you can move around in. It never knows what the scene is: a fractal, a cloud, and a cube from a simulation all look the same to it.
 
-| a mirror ball, reflecting what is behind you | a cube of made-up turbulence |
-|---|---|
-| ![a mirror ball seen from all the way around](./gallery/mirror_ball.gif) | ![a cube of made-up turbulence](./gallery/turbulent_cube.png) |
+<p align="center">
+  <img src="./gallery/turbulent_cube.png" width="80%" alt="A cube of made-up turbulence">
+</p>
 
-The [Mandelbulb](https://github.com/AstroKriel/Mandelbulb) project uses it to show a fractal.
+This is a cube of made-up turbulence. The [Mandelbulb](https://github.com/AstroKriel/Mandelbulb) project uses `hlidskjalf` to show a fractal.
 
 A feature belongs here only if it is about rendering or viewing, and at least two projects need it.
 
@@ -25,15 +25,16 @@ uv run demos/demo_mirror_ball_window.py
 uv run demos/demo_turbulent_cube_window.py
 ```
 
-The demos make the pictures on this page. Each one saves a small, quick version next to itself, which git ignores:
+The other demos save their figures next to themselves, where git ignores them:
 
 ```bash
+uv run demos/demo_turbulent_cube.py
 uv run demos/demo_mirror_ball.py
 uv run demos/demo_backdrops.py
-uv run demos/demo_turbulent_cube.py
+uv run demos/demo_fog_ball.py
 ```
 
-To renew the pictures in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of a demo, and run it again. This makes larger pictures with less noise.
+To renew the picture in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of `demo_turbulent_cube.py`, and run it again.
 
 Run the unit tests:
 
@@ -65,9 +66,7 @@ Both take `num_passes`, the number of pictures to average. Averaging smooths jag
 
 A `Backdrop` is a colour for each direction: one solid colour, or a gradient from the horizon to the zenith, with a smooth random pattern on top if you want one. It is fixed in space and infinitely far away, so rotating the camera is like turning around inside it.
 
-![A mirror ball in front of three backdrops, each seen from four sides](./gallery/backdrops.png)
-
-A gradient looks the same all the way around, so only the pattern shows that you are moving sideways.
+A gradient looks the same all the way around, so only the pattern shows that you are moving sideways. `demo_backdrops.py` shows this with a mirror ball.
 
 A scene decides where its light rays end up, so each kind of scene has to ask the backdrop for a colour itself:
 
@@ -88,7 +87,7 @@ A scene decides where its light rays end up, so each kind of scene has to ask th
 │   ├── demo_turbulent_cube.py  # a picture of a cube of made-up turbulence
 │   ├── demo_turbulent_cube_window.py  # opens a window on it
 │   └── demo_fog_ball.py  # a picture of two balls of fog
-├── gallery/  # the pictures on this page
+├── gallery/  # the picture on this page
 ├── src/
 │   └── hlidskjalf/
 │       ├── scene_types.py  # the ball, the box, the orbiting camera, and what a scene must be able to do
