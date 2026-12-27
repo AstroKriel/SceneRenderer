@@ -2,7 +2,7 @@
 """
 Open a window on a cube of made-up turbulence; drag to rotate it and scroll to zoom.
 
-Run it with `uv run demos/view_turbulent_cube.py`. The first picture takes a few seconds, while the loops compile.
+Run it with `uv run demos/demo_turbulent_cube_window.py`. The first picture takes a few seconds, while the loops compile.
 """
 
 ##

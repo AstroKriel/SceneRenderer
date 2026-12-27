@@ -2,7 +2,7 @@
 """
 Render a mirror ball in front of three backdrops, each seen from four sides.
 
-Run it with `uv run demos/render_mirror_ball.py`; the picture is saved to `figures/mirror_balls.png`.
+Run it with `uv run demos/demo_backdrops.py`; the picture is saved next to it. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first.
 """
 
 ##
@@ -30,6 +30,11 @@ from hlidskjalf.scene_types import Ball, OrbitCamera
 ## === GLOBAL PARAMS
 ##
 
+## a sharper picture, for the gallery
+SAVE_TO_GALLERY: bool = False
+OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
+NUM_PIXELS: int = 500 if SAVE_TO_GALLERY else 250
+NUM_PASSES: int = 8 if SAVE_TO_GALLERY else 2
 BALL: Ball = Ball(
     center=(0.0, 0.0, 0.0),
     radius=1.0,
@@ -48,8 +53,6 @@ BACKDROPS: dict[str, Backdrop] = {
 }
 ## how far the camera has moved around the ball, and how high it is, in degrees
 VIEWS: tuple[tuple[float, float], ...] = ((0.0, 10.0), (45.0, 10.0), (90.0, 10.0), (0.0, 60.0))
-NUM_PASSES: int = 8
-FIGURE_PATH: Path = Path(__file__).parent.parent / "figures" / "mirror_balls.png"
 
 ##
 ## === PROGRAM MAIN
@@ -78,8 +81,8 @@ def main() -> None:
                     azimuth=math.radians(azimuth),
                     elevation=math.radians(elevation),
                     field_of_view=0.9,
-                    num_pixels_x=500,
-                    num_pixels_z=500,
+                    num_pixels_x=NUM_PIXELS,
+                    num_pixels_z=NUM_PIXELS,
                 ),
                 num_passes=NUM_PASSES,
             )
@@ -91,11 +94,11 @@ def main() -> None:
                 ax.set_title(f"{azimuth:.0f}° around, {elevation:.0f}° up")
             if column_index == 0:
                 ax.set_ylabel(backdrop_name)
-    FIGURE_PATH.parent.mkdir(exist_ok=True)
-    fig.savefig(FIGURE_PATH, dpi=120)
+    figure_path = OUTPUT_DIR / "backdrops.png"
+    fig.savefig(figure_path, dpi=120)
     mpl_plot.close(fig)
     manage_log.log_outcome(
-        f"saved {FIGURE_PATH}",
+        f"saved {figure_path}",
         status=manage_log.OutcomeStatus.SUCCESS,
     )
 

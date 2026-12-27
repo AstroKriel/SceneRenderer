@@ -30,6 +30,7 @@ packages = ["src/hlidskjalf"]
 dev = [
   "basedpyright>=1.0",
   "huginn",
+  "pillow>=13.0.0",
   "pytest>=9.0.2",
 ]
 
@@ -39,7 +40,7 @@ testpaths = ["utests"]
 
 [tool.pyright]
 include = ["src", "demos", "utests", "vtests"]
-extraPaths = ["src"]
+extraPaths = ["src", "demos"]  # demos share the scenes that they show
 
 ## --- rules to enforce
 reportMissingImports = true

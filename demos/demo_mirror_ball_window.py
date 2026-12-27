@@ -2,7 +2,7 @@
 """
 Open a window on a mirror ball in front of a backdrop; edit `BACKDROP` to try another one.
 
-Run it with `uv run demos/view_mirror_ball.py`. The first picture takes a few seconds, while the loops compile.
+Run it with `uv run demos/demo_mirror_ball_window.py`. The first picture takes a few seconds, while the loops compile.
 """
 
 ##

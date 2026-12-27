@@ -19,3 +19,7 @@ env/
 
 # outputs
 figures/
+
+# what the demos save next to themselves; the best versions are kept in `gallery/`
+demos/*.png
+demos/*.gif
