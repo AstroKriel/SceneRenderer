@@ -2,7 +2,7 @@
 """
 Render a mirror ball in front of three backdrops, each seen from four sides.
 
-Run it with `uv run demos/demo_backdrops.py`; the picture is saved next to it. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first.
+Run it with `uv run demos/demo_backdrops.py`; the picture is saved next to it.
 """
 
 ##
@@ -30,11 +30,8 @@ from hlidskjalf.scene_types import Ball, OrbitCamera
 ## === GLOBAL PARAMS
 ##
 
-## a sharper picture, for the gallery
-SAVE_TO_GALLERY: bool = False
-OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-NUM_PIXELS: int = 500 if SAVE_TO_GALLERY else 250
-NUM_PASSES: int = 8 if SAVE_TO_GALLERY else 2
+NUM_PIXELS: int = 500
+NUM_PASSES: int = 8
 BALL: Ball = Ball(
     center=(0.0, 0.0, 0.0),
     radius=1.0,
@@ -94,7 +91,7 @@ def main() -> None:
                 ax.set_title(f"{azimuth:.0f}° around, {elevation:.0f}° up")
             if column_index == 0:
                 ax.set_ylabel(backdrop_name)
-    figure_path = OUTPUT_DIR / "backdrops.png"
+    figure_path = Path(__file__).parent / "backdrops.png"
     fig.savefig(figure_path, dpi=120)
     mpl_plot.close(fig)
     manage_log.log_outcome(
