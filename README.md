@@ -42,8 +42,8 @@ Drag to rotate, drag with the right button to pan, scroll to zoom, and press esc
 
 ```python
 import numpy
-from hlidskjalf import volume_scene
 from hlidskjalf.scene_types import Box, OrbitCamera
+from hlidskjalf.volumes import volume_scene
 
 fractions = numpy.linspace(0.0, 1.0, 256)
 scene = volume_scene.VolumeScene(
@@ -69,7 +69,7 @@ camera = OrbitCamera(
 )
 ```
 
-The box can have any lengths, and any number of cells along each axis. To draw its edges, also pass `VolumeScene` a `wireframe`, such as `Wireframe(line_width=0.005, color=(0.0, 0.0, 0.0))` from `hlidskjalf.wireframe`. Edges behind the box are dimmed by the values in front of them.
+The box can have any lengths, and any number of cells along each axis. To draw its edges, also pass `VolumeScene` a `wireframe`, such as `Wireframe(line_width=0.005, color=(0.0, 0.0, 0.0))` from `hlidskjalf.volumes.wireframe`. Edges behind the box are dimmed by the values in front of them.
 
 ### Choosing a view
 
@@ -83,7 +83,7 @@ The box can have any lengths, and any number of cells along each axis. To draw i
 
 ```python
 from pathlib import Path
-from hlidskjalf import choose_view
+from hlidskjalf.views import choose_view
 
 choose_view.show_scene(
     scene,

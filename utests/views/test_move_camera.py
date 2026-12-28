@@ -13,8 +13,9 @@ import unittest
 import numpy
 
 ## local
-from hlidskjalf import create_camera_rays, move_camera
+from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.views import move_camera
 
 ##
 ## === TEST SUITE

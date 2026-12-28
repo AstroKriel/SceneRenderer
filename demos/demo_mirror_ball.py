@@ -16,11 +16,11 @@ from pathlib import Path
 from huginn import manage_log
 
 ## local
-from hlidskjalf import camera_info, choose_view
 from hlidskjalf.backdrop import Backdrop, BackdropNoise
-from hlidskjalf.choose_view import Views
 from hlidskjalf.mirror_ball import MirrorBallScene
 from hlidskjalf.scene_types import Ball, OrbitCamera
+from hlidskjalf.views import camera_info, choose_view
+from hlidskjalf.views.choose_view import Views
 
 ##
 ## === GLOBAL PARAMS

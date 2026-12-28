@@ -21,11 +21,12 @@ import numpy
 from huginn import manage_log
 
 ## local
-from hlidskjalf import camera_info, choose_view, volume_scene
 from hlidskjalf.backdrop import create_solid_backdrop
-from hlidskjalf.choose_view import Views
 from hlidskjalf.scene_types import Box, FloatArray, OrbitCamera
-from hlidskjalf.wireframe import Wireframe
+from hlidskjalf.views import camera_info, choose_view
+from hlidskjalf.views.choose_view import Views
+from hlidskjalf.volumes import volume_scene
+from hlidskjalf.volumes.wireframe import Wireframe
 
 ##
 ## === GLOBAL PARAMS

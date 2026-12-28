@@ -11,10 +11,10 @@ import unittest
 import numpy
 
 ## local
-from hlidskjalf import interpolate_grids
 from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
-from hlidskjalf.volume_scene import TransferTable, VolumeScene
+from hlidskjalf.volumes import interpolate_grids
+from hlidskjalf.volumes.volume_scene import TransferTable, VolumeScene
 
 ##
 ## === HELPERS

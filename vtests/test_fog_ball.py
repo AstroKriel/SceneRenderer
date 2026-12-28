@@ -12,8 +12,9 @@ import matplotlib.pyplot as mpl_plot
 import numpy
 
 ## local
-from hlidskjalf import compute_intersections, compute_transmittance
+from hlidskjalf import compute_intersections
 from hlidskjalf.scene_types import Ball, FloatArray
+from hlidskjalf.volumes import compute_transmittance
 
 ##
 ## === EXACT SOLUTION
