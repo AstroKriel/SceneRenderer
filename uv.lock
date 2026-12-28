@@ -306,10 +306,22 @@ wheels = [
 ]
 
 [[package]]
+name = "heimdall"
+version = "0.1.0"
+source = { git = "https://github.com/AstroKriel/TypeValidator.git?rev=56b5bfe3d10554d0b7e1a05e97a781bca22e2c3f#56b5bfe3d10554d0b7e1a05e97a781bca22e2c3f" }
+
+[package.optional-dependencies]
+arrays = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+
+[[package]]
 name = "hlidskjalf"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "heimdall", extra = ["arrays"] },
     { name = "matplotlib" },
     { name = "numba" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -333,6 +345,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "heimdall", extras = ["arrays"], git = "https://github.com/AstroKriel/TypeValidator.git?rev=56b5bfe3d10554d0b7e1a05e97a781bca22e2c3f" },
     { name = "matplotlib", specifier = ">=3.10" },
     { name = "numba", specifier = ">=0.68.1" },
     { name = "numpy", specifier = ">=2.2" },
