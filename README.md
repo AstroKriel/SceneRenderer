@@ -3,12 +3,10 @@
 Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these for any scene that can say what colour arrives along a ray, such as a fractal, a cloud, or a cube from a simulation. It runs on the CPU, and is limited to viewing: it rotates, pans and zooms, while each project decides what its scene looks like.
 
 <p align="center">
-  <a href="./gallery/mirror_ball.gif"><img src="./gallery/mirror_ball.gif" width="32%" alt="A mirror ball in front of a backdrop, seen from all the way around"></a>
-  <a href="./gallery/turbulent_cube-backdrop=black.png"><img src="./gallery/turbulent_cube-backdrop=black.png" width="32%" alt="A cube of synthetic turbulence on black"></a>
-  <a href="./gallery/turbulent_cube-backdrop=white.png"><img src="./gallery/turbulent_cube-backdrop=white.png" width="32%" alt="The same cube on white, with dense gas in orange and thin gas in green"></a>
+  <img src="./gallery/turbulent_cube.png" width="60%" alt="A cube of synthetic turbulence on white, with lines along its edges">
 </p>
 
-From left to right: a mirror ball in front of a backdrop, and the same cube of synthetic turbulence on black and on white. The turbulence is a random field with a Kolmogorov spectrum. On black, only the dense gas shows; on white, dense gas is orange, thin gas is green, and gas in between is clear. For a project built on `hlidskjalf`, see the [Mandelbulb](https://github.com/AstroKriel/Mandelbulb).
+The figure shows a random field with a Kolmogorov spectrum, darker where it is denser. For a project built on `hlidskjalf`, see the [Mandelbulb](https://github.com/AstroKriel/Mandelbulb).
 
 ---
 
@@ -31,10 +29,12 @@ A project that opens a window depends on `hlidskjalf[interactive]`, which adds `
 ### Exploring an example
 
 ```bash
-uv run demos/demo_turbulent_cube_window.py
+uv run demos/demo_turbulent_cube.py
 ```
 
-Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. `demo_mirror_ball_window.py` opens the mirror ball in the same way, and the other scripts in `demos/` save figures next to themselves.
+Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The script then prints the view you stopped at. To save it, paste those lines into `CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
+
+`demo_mirror_ball.py` has the same options, and shows a ray traced mirror ball in front of a backdrop.
 
 ### Showing a cube of values
 
@@ -42,7 +42,7 @@ Drag to rotate, drag with the right button to pan, scroll to zoom, and press esc
 
 ```python
 import numpy
-from hlidskjalf import view_scenes, volume_scene
+from hlidskjalf import volume_scene
 from hlidskjalf.scene_types import Box, OrbitCamera
 
 fractions = numpy.linspace(0.0, 1.0, 256)
@@ -67,16 +67,40 @@ camera = OrbitCamera(
     num_pixels_x=800,
     num_pixels_z=600,
 )
-view_scenes.SceneViewer(scene, camera=camera).run()
 ```
 
 The box can have any lengths, and any number of cells along each axis. To draw its edges, also pass `VolumeScene` a `wireframe`, such as `Wireframe(line_width=0.005, color=(0.0, 0.0, 0.0))` from `hlidskjalf.wireframe`. Edges behind the box are dimmed by the values in front of them.
 
-To save a picture instead, pass the same scene and camera to `render_pictures.render_picture`. Both take `num_passes`, the number of pictures to average, which smooths edges and noise.
+### Choosing a view
+
+`choose_view.show_scene` shows any scene in one of three ways, chosen by `view`:
+
+| `view` | What it does |
+|---|---|
+| `"snapshot"` | saves one picture |
+| `"interactive"` | opens a window to move around in |
+| `"orbit"` | saves an animation that goes around the scene once |
+
+```python
+from pathlib import Path
+from hlidskjalf import choose_view
+
+choose_view.show_scene(
+    scene,
+    camera=camera,
+    view="snapshot",
+    output_dir=Path("."),
+    scene_name="random_cube",
+    num_passes=4,
+    show_camera_info=True,
+)
+```
+
+`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top left corner.
 
 ### Showing your own scene
 
-Write a class with a `compute_ray_colors` method, as described by `Scene` in `src/hlidskjalf/scene_types.py`. It takes the origin and directions of the rays, and returns one colour per ray. If those colours can be brighter than 1, also pass `SceneViewer` a `display_fn` that maps them to between 0 and 1.
+Write a class with a `compute_ray_colors` method, as described by `Scene` in `src/hlidskjalf/scene_types.py`. It takes the origin and directions of the rays, and returns one colour per ray. If those colours can be brighter than 1, also pass `show_scene` a `display_fn` that maps them to between 0 and 1.
 
 ### Adding a backdrop
 

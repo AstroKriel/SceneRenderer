@@ -6,10 +6,12 @@
 
 ## stdlib
 import unittest
+from typing import Any
 
 ## third-party
 import numpy
 import pygame
+from numpy.typing import NDArray
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitCamera
@@ -112,6 +114,22 @@ class TestSceneViewer(unittest.TestCase):
             ),
         )
         self.assertFalse(viewer.is_open)
+
+    def test_camera_info_follows_the_view(
+        self,
+    ) -> None:
+        viewer = make_viewer()
+        viewer.show_camera_info = True
+        windows: list[NDArray[Any]] = []
+        for _ in range(2):
+            window = pygame.Surface((400, 300))
+            viewer._add_camera_info(window)
+            windows.append(pygame.surfarray.array3d(window))
+            viewer.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
+        ## pygame puts the horizontal axis first
+        self.assertTrue(numpy.all(windows[0][0, 0] > 0))
+        self.assertTrue(numpy.all(windows[0][-1] == 0))
+        self.assertTrue(numpy.any(windows[0] != windows[1]))
 
     def test_slow_scene_moves_with_coarse_pictures(
         self,
