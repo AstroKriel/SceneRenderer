@@ -1,6 +1,6 @@
 ## opens a pull request when an action used in .github/workflows/ has a new major version
 ## major versions are where GitHub moves actions to a new Node runtime and retires the old one
-## Python dependencies are left out: the `lowest-versions` job tests their floors instead of raising them
+## Python dependencies are left out: `uv.lock` is upgraded by hand
 
 version: 2
 updates:

@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 ## third-party
 import numpy
 
+from numpy.typing import NDArray
+
 ## local
 from hlidskjalf.backdrop import Backdrop, create_solid_backdrop
 from hlidskjalf.scene_types import FloatArray
@@ -103,6 +105,11 @@ class SurfaceScene:
         ray_directions: FloatArray,
     ) -> FloatArray:
         """Compute the colour seen along each ray, which may be brighter than 1; shape (num_rays, 3)."""
+        ray_seeds: NDArray[numpy.int64] = self.random_generator.integers(
+            low=0,
+            high=2**32,
+            size=ray_directions.shape[0],
+        )
         return _follow_rays.compute_ray_colors(
             surfaces=self.surfaces,
             ray_origin=ray_origin,
@@ -111,11 +118,7 @@ class SurfaceScene:
             lighting=self.lighting,
             backdrop=self.backdrop,
             hit_tolerance=self.hit_tolerance,
-            ray_seeds=self.random_generator.integers(
-                low=0,
-                high=2**32,
-                size=ray_directions.shape[0],
-            ),
+            ray_seeds=ray_seeds,
         )
 
 
