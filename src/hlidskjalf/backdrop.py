@@ -15,6 +15,9 @@ import numba
 import numpy
 from numpy.typing import NDArray
 
+## personal (remote)
+from heimdall import validate_types
+
 ## local
 from hlidskjalf.scene_types import FloatArray
 from hlidskjalf.vector_operators import Vector
@@ -59,10 +62,17 @@ class BackdropNoise:
     def __post_init__(
         self,
     ) -> None:
-        if not self.width > 0.0:
-            raise ValueError(f"`width` must be positive; got {self.width}.")
-        if not self.strength >= 0.0:
-            raise ValueError(f"`strength` must not be negative; got {self.strength}.")
+        validate_types.ensure_finite_scalar(
+            param=self.width,
+            param_name="width",
+            require_positive=True,
+            allow_zero=False,
+        )
+        validate_types.ensure_finite_scalar(
+            param=self.strength,
+            param_name="strength",
+            require_positive=True,
+        )
 
 
 class BackdropParams(NamedTuple):
@@ -113,8 +123,11 @@ class Backdrop:
     def __post_init__(
         self,
     ) -> None:
-        if not self.falloff >= 0.0:
-            raise ValueError(f"`falloff` must not be negative; got {self.falloff}.")
+        validate_types.ensure_finite_scalar(
+            param=self.falloff,
+            param_name="falloff",
+            require_positive=True,
+        )
 
     @cached_property
     def params(

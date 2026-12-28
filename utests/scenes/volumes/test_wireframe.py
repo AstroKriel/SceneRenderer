@@ -123,8 +123,18 @@ class TestWireframe_Edges(unittest.TestCase):
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`line_width` must be positive"):
             dataclasses.replace(WIREFRAME, line_width=0.0)
-        with self.assertRaisesRegex(ValueError, "`color` must be between 0 and 1"):
+        with self.assertRaisesRegex(ValueError, "`color\\[[0-2]\\]` must lie in"):
             dataclasses.replace(WIREFRAME, color=(0.0, 0.0, 2.0))
+
+    def test_settings_of_the_wrong_kind_are_rejected(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "`line_width` must be finite"):
+            dataclasses.replace(WIREFRAME, line_width=float("inf"))
+        with self.assertRaisesRegex(TypeError, "`line_width` must not be a boolean"):
+            dataclasses.replace(WIREFRAME, line_width=True)
+        with self.assertRaisesRegex(ValueError, "`color` must have length 3"):
+            dataclasses.replace(WIREFRAME, color=(0.0, 0.0))
 
 
 class TestWireframe_InVolume(unittest.TestCase):

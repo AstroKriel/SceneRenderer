@@ -13,6 +13,9 @@ from typing import TypeAlias
 ## third-party
 import numpy
 
+## personal (remote)
+from heimdall import validate_types
+
 ## local
 from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import (
@@ -80,8 +83,12 @@ class SceneViewer:
         show_camera_info: bool = False,
         title: str = "hlidskjalf",
     ) -> None:
-        if num_passes < 1:
-            raise ValueError(f"`num_passes` must be at least 1; got {num_passes}.")
+        validate_types.ensure_finite_int(
+            param=num_passes,
+            param_name="num_passes",
+            require_positive=True,
+            allow_zero=False,
+        )
         self.scene: Scene = scene
         self.camera: OrbitCamera = camera
         self.num_passes: int = num_passes

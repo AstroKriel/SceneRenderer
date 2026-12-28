@@ -100,7 +100,7 @@ class TestVolumeScene(unittest.TestCase):
     ) -> None:
         values = numpy.zeros((4, 4, 4))
         values[1, 2, 3] = numpy.nan
-        with self.assertRaisesRegex(ValueError, "1 of 64 are NaN"):
+        with self.assertRaisesRegex(ValueError, "NaN or infinite values; found 1 of 64"):
             make_scene(values)
 
 

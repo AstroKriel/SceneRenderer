@@ -8,7 +8,11 @@
 import math
 from dataclasses import dataclass
 
+## personal (remote)
+from heimdall import validate_types
+
 ## local
+from hlidskjalf import validate_colors
 from hlidskjalf.vector_operators import Vector
 
 ##
@@ -65,19 +69,30 @@ class Material:
     def __post_init__(
         self,
     ) -> None:
-        if not (min(self.color) >= 0.0 and max(self.color) <= 1.0):
-            raise ValueError(f"`color` must be between 0 and 1; got {self.color}.")
+        validate_colors.ensure_color(
+            color=self.color,
+            param_name="color",
+        )
         for param_name, value in (
             ("glossiness", self.glossiness),
             ("reflection", self.reflection),
             ("metalness", self.metalness),
         ):
-            if not 0.0 <= value <= 1.0:
-                raise ValueError(f"`{param_name}` must be between 0 and 1; got {value}.")
-        if not self.film_thickness >= 0.0:
-            raise ValueError(f"`film_thickness` must not be negative; got {self.film_thickness}.")
-        if not min(self.glow_color) >= 0.0:
-            raise ValueError(f"`glow_color` must not be negative; got {self.glow_color}.")
+            validate_types.ensure_in_bounds(
+                param=value,
+                param_name=param_name,
+                min_value=0.0,
+                max_value=1.0,
+            )
+        validate_types.ensure_finite_scalar(
+            param=self.film_thickness,
+            param_name="film_thickness",
+            require_positive=True,
+        )
+        validate_colors.ensure_light_color(
+            color=self.glow_color,
+            param_name="glow_color",
+        )
 
     @property
     def reflection_exponent(

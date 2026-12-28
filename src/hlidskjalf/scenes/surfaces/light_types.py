@@ -8,7 +8,11 @@
 import math
 from dataclasses import dataclass
 
+## personal (remote)
+from heimdall import validate_types
+
 ## local
+from hlidskjalf import validate_colors
 from hlidskjalf.vector_operators import Vector
 
 ##
@@ -54,10 +58,15 @@ class LightSource:
     def __post_init__(
         self,
     ) -> None:
-        if not (min(self.color) >= 0.0 and max(self.color) <= 1.0):
-            raise ValueError(f"`color` must be between 0 and 1; got {self.color}.")
-        if not self.brightness >= 0.0:
-            raise ValueError(f"`brightness` must not be negative; got {self.brightness}.")
+        validate_colors.ensure_color(
+            color=self.color,
+            param_name="color",
+        )
+        validate_types.ensure_finite_scalar(
+            param=self.brightness,
+            param_name="brightness",
+            require_positive=True,
+        )
 
     def compute_position(
         self,

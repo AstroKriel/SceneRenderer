@@ -8,6 +8,9 @@
 import dataclasses
 import math
 
+## personal (remote)
+from heimdall import validate_types
+
 ## local
 from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import OrbitCamera
@@ -87,8 +90,12 @@ def create_orbit_cameras(
     num_frames: int,
 ) -> list[OrbitCamera]:
     """Spread cameras evenly over one full circle around the target, starting from the given one."""
-    if num_frames < 1:
-        raise ValueError(f"`num_frames` must be at least 1; got {num_frames}.")
+    validate_types.ensure_finite_int(
+        param=num_frames,
+        param_name="num_frames",
+        require_positive=True,
+        allow_zero=False,
+    )
     return [
         dataclasses.replace(
             camera,
