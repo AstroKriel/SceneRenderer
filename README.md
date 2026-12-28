@@ -38,7 +38,7 @@ Drag to rotate, drag with the right button to pan, scroll to zoom, and press esc
 
 ### Showing surfaces
 
-`SurfaceScene` ray traces any shape that you can describe with a signed distance function: how far a point is from the surface, negative inside. Each ray marches along that function: the distance says how far it can safely step, and the ray has hit the surface once the distance is almost zero. From there, it marches on to find shadows and reflections. A scene holds one or more surfaces, which shadow and reflect each other. This is a ring with a mirror ball in the middle:
+`SurfaceScene` ray traces shapes by marching along their signed distance functions, which say how far a point is from the surface, negative inside. The surfaces in a scene shadow and reflect each other. This is a ring with a mirror ball in the middle:
 
 ```python
 import numba
@@ -78,44 +78,7 @@ ball = Surface(
 surface_scene = SurfaceScene(surfaces=[ring, ball])
 ```
 
-Each `Surface` has its own:
-
-| Argument | What it is |
-|---|---|
-| `signed_distance_fn` | the shape; compiled with `@numba.njit`, because it is called many times per ray |
-| `bounds` | a ball around the whole shape, so that rays know where to look |
-| `material` | optional: colour, glossiness, reflections, metal, a thin film, or a glow; plain matt white if left out |
-| `color_fn`, `glow_fn` | optional: compiled functions that vary the colour and the glow from point to point |
-
-The `SurfaceScene` holds what they share:
-
-| Argument | What it is |
-|---|---|
-| `surfaces` | the list of surfaces |
-| `light_sources` | optional: a list of lights, each with its own position, colour and brightness; one white light if left out |
-| `lighting` | optional: the light from all around, how sharp shadows are, fog, and how often a ray may bounce |
-| `backdrop` | optional: what is behind the surfaces, and in their reflections; black if left out |
-
-To light the same surfaces with a warm light and a dimmer blue one from the other side:
-
-```python
-from hlidskjalf.scenes.surfaces.light_types import LightSource
-
-surface_scene = SurfaceScene(
-    surfaces=[ring, ball],
-    light_sources=[
-        LightSource(
-            azimuth=0.5,
-            color=(1.0, 0.9, 0.7),
-        ),
-        LightSource(
-            azimuth=3.6,
-            color=(0.4, 0.6, 1.0),
-            brightness=0.5,
-        ),
-    ],
-)
-```
+`color_fn` and `glow_fn` vary the colour and the glow of a `Surface` from point to point. A `SurfaceScene` also takes a list of `light_sources`, each with its own position, colour and brightness, the shared `lighting`, and a `backdrop`. The docstrings of these classes describe every option.
 
 Shapes that should become one object, with one material, belong in one signed distance function: `min(a, b)` joins two of them, and `max(a, -b)` cuts the second out of the first.
 
@@ -154,7 +117,7 @@ camera = OrbitCamera(
 )
 ```
 
-The box can have any lengths, and any number of cells along each axis. To draw its edges, also pass `VolumeScene` a `wireframe`, such as `Wireframe(line_width=0.005, color=(0.0, 0.0, 0.0))` from `hlidskjalf.scenes.volumes.wireframe`. Edges behind the box are dimmed by the values in front of them.
+The box can have any lengths, and any number of cells along each axis. To draw its edges, also pass a `Wireframe` from `hlidskjalf.scenes.volumes.wireframe`.
 
 ### Choosing a view
 
@@ -185,11 +148,11 @@ choose_view.show_scene(
 
 ### Showing your own scene
 
-Write a class with a `compute_ray_colors` method, as described by `Scene` in `src/hlidskjalf/scene_types.py`. It takes the origin and directions of the rays, and returns one colour per ray. If those colours can be brighter than 1, also pass `show_scene` a `display_fn` that maps them to between 0 and 1.
+Write a class with a `compute_ray_colors` method, as described by `Scene` in `src/hlidskjalf/scene_types.py`. If those colours can be brighter than 1, also pass `show_scene` a `display_fn` that maps them to between 0 and 1.
 
 ### Adding a backdrop
 
-A `Backdrop` gives every direction a colour, either solid or a gradient from the horizon to the zenith, with optional noise. It is fixed in space, so rotating the view is like turning around inside it. `SurfaceScene` and `VolumeScene` take one as `backdrop`, and your own scene can call `backdrop.compute_colors`.
+A `Backdrop` gives every direction a colour, either solid or a gradient from the horizon to the zenith, with optional noise. It is fixed in space, so rotating the view is like turning around inside it. Your own scene can call `backdrop.compute_colors`.
 
 > **Note:** a gradient looks the same all the way around, so sideways rotation only shows in the backdrop if it has noise.
 
