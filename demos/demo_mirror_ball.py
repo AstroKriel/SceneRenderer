@@ -2,7 +2,7 @@
 """
 Look at a ray traced mirror ball in front of a backdrop: explore it in a window, save a picture of it, or save an animation that goes around it.
 
-Run it with `uv run demos/demo_mirror_ball.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `CAMERA` to save it as a snapshot or an orbit, next to this script. Edit `BACKDROP` to try another one.
+Run it with `uv run demos/demo_mirror_ball.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `CAMERA` to save it as a snapshot or an orbit, next to this script. To try another shape, edit `compute_distance`; if it is larger, also widen `bounds`.
 """
 
 ##
@@ -12,13 +12,18 @@ Run it with `uv run demos/demo_mirror_ball.py`; `VIEW` chooses what it does. Whe
 ## stdlib
 from pathlib import Path
 
+## third-party
+import numba
+import numpy
+
 ## personal
 from huginn import manage_log
 
 ## local
 from hlidskjalf.backdrop import Backdrop, BackdropNoise
-from hlidskjalf.mirror_ball import MirrorBallScene
 from hlidskjalf.scene_types import Ball, OrbitCamera
+from hlidskjalf.surfaces.material_types import Material
+from hlidskjalf.surfaces.surface_scene import SurfaceScene
 from hlidskjalf.views import camera_info, choose_view
 from hlidskjalf.views.choose_view import Views
 
@@ -52,6 +57,37 @@ BACKDROP: Backdrop = Backdrop(
 )
 
 ##
+## === SCENE
+##
+
+
+@numba.njit
+def compute_distance(
+    x: float,
+    y: float,
+    z: float,
+) -> float:
+    """Compute the distance to a ball of radius 1, negative inside; this is all that describes the shape."""
+    return numpy.sqrt(x**2 + y**2 + z**2) - 1.0
+
+
+SCENE: SurfaceScene = SurfaceScene(
+    distance_fn=compute_distance,
+    bounds=Ball(
+        center=(0.0, 0.0, 0.0),
+        radius=1.1,
+    ),
+    ## black, so that all of the light from the ball is reflected
+    material=Material(
+        color=(0.0, 0.0, 0.0),
+        reflection=0.85,
+    ),
+    backdrop=BACKDROP,
+    ## stricter than usual, which keeps the rim of a mirror sharp
+    hit_tolerance=1e-5,
+)
+
+##
 ## === PROGRAM MAIN
 ##
 
@@ -60,13 +96,7 @@ def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(f"showing a mirror ball; view: {VIEW.value}")
     last_camera = choose_view.show_scene(
-        MirrorBallScene(
-            ball=Ball(
-                center=(0.0, 0.0, 0.0),
-                radius=1.0,
-            ),
-            backdrop=BACKDROP,
-        ),
+        SCENE,
         camera=CAMERA,
         view=VIEW,
         output_dir=OUTPUT_DIR,
