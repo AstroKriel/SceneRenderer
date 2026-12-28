@@ -11,8 +11,8 @@ import unittest
 import numpy
 
 ## local
-from hlidskjalf import compute_transmittance
 from hlidskjalf.scene_types import FloatArray
+from hlidskjalf.volumes import compute_transmittance
 
 ##
 ## === TEST SUITE

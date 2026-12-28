@@ -8,7 +8,7 @@
 import math
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Any, NamedTuple, TypeAlias
+from typing import Any, NamedTuple
 
 ## third-party
 import numba
@@ -17,13 +17,7 @@ from numpy.typing import NDArray
 
 ## local
 from hlidskjalf.scene_types import FloatArray
-
-##
-## === TYPE ALIASES
-##
-
-## a direction or a colour; compiled loops handle a tuple faster than a small array
-Vector: TypeAlias = tuple[float, float, float]
+from hlidskjalf.vector_operators import Vector
 
 ##
 ## === GLOBAL PARAMS

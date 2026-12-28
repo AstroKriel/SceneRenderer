@@ -1,6 +1,6 @@
 # SceneRenderer (`hlidskjalf`; Odin's high seat)
 
-Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these for any scene that can say what colour arrives along a ray, such as a fractal, a cloud, or a cube from a simulation. It runs on the CPU, and is limited to viewing: it rotates, pans and zooms, while each project decides what its scene looks like.
+Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these, along with two ways to render: a shape given by a distance function is ray traced, and a cube of values is volume rendered. A project can also bring a scene of its own, as long as it can say what colour arrives along a ray. It all runs on the CPU, and the window is limited to rotating, panning and zooming.
 
 <p align="center">
   <img src="./gallery/turbulent_cube.png" width="60%" alt="A cube of synthetic turbulence on white, with lines along its edges">
@@ -36,14 +36,57 @@ Drag to rotate, drag with the right button to pan, scroll to zoom, and press esc
 
 `demo_mirror_ball.py` has the same options, and shows a ray traced mirror ball in front of a backdrop.
 
+### Showing a surface
+
+`SurfaceScene` renders any shape that you can describe with a signed distance function: how far a point is from the surface, negative inside. It finds the surface, and adds light, shadows and reflections. This is a ring:
+
+```python
+import numba
+import numpy
+from hlidskjalf.scene_types import Ball
+from hlidskjalf.surfaces.material_types import Material
+from hlidskjalf.surfaces.surface_scene import SurfaceScene
+
+
+@numba.njit
+def compute_distance(x, y, z):
+    return numpy.sqrt((numpy.sqrt(x**2 + y**2) - 0.7)**2 + z**2) - 0.25
+
+
+surface_scene = SurfaceScene(
+    distance_fn=compute_distance,
+    bounds=Ball(
+        center=(0.0, 0.0, 0.0),
+        radius=1.0,
+    ),
+    material=Material(
+        color=(1.0, 0.56, 0.36),
+        glossiness=0.8,
+        specular=0.6,
+        reflection=0.2,
+    ),
+)
+```
+
+| Argument | What it is |
+|---|---|
+| `distance_fn` | the shape; compiled with `@numba.njit`, because it is called many times per ray |
+| `bounds` | a ball around the whole shape, so that rays know where to look |
+| `material` | optional: colour, glossiness, reflections, metal, a thin film, or a glow; plain matt white if left out |
+| `light_source`, `lighting` | optional: where the light comes from, and how bright it is |
+| `backdrop` | optional: what is behind the shape, and in its reflections; black if left out |
+| `color_fn`, `glow_fn` | optional: compiled functions that vary the colour and the glow from point to point |
+
+> **Note:** a compiled function treats the values it reads from outside as fixed. To change a number without compiling again, make it an extra argument after `x, y, z`, and pass its value in `distance_params`, `color_params` or `glow_params`.
+
 ### Showing a cube of values
 
 `VolumeScene` renders values on a uniform grid, where a `TransferTable` sets the colour and extinction of each value:
 
 ```python
 import numpy
-from hlidskjalf import volume_scene
 from hlidskjalf.scene_types import Box, OrbitCamera
+from hlidskjalf.volumes import volume_scene
 
 fractions = numpy.linspace(0.0, 1.0, 256)
 scene = volume_scene.VolumeScene(
@@ -69,7 +112,7 @@ camera = OrbitCamera(
 )
 ```
 
-The box can have any lengths, and any number of cells along each axis. To draw its edges, also pass `VolumeScene` a `wireframe`, such as `Wireframe(line_width=0.005, color=(0.0, 0.0, 0.0))` from `hlidskjalf.wireframe`. Edges behind the box are dimmed by the values in front of them.
+The box can have any lengths, and any number of cells along each axis. To draw its edges, also pass `VolumeScene` a `wireframe`, such as `Wireframe(line_width=0.005, color=(0.0, 0.0, 0.0))` from `hlidskjalf.volumes.wireframe`. Edges behind the box are dimmed by the values in front of them.
 
 ### Choosing a view
 
@@ -83,7 +126,7 @@ The box can have any lengths, and any number of cells along each axis. To draw i
 
 ```python
 from pathlib import Path
-from hlidskjalf import choose_view
+from hlidskjalf.views import choose_view
 
 choose_view.show_scene(
     scene,
@@ -104,7 +147,7 @@ Write a class with a `compute_ray_colors` method, as described by `Scene` in `sr
 
 ### Adding a backdrop
 
-A `Backdrop` gives every direction a colour, either solid or a gradient from the horizon to the zenith, with optional noise. It is fixed in space, so rotating the view is like turning around inside it. `VolumeScene` and `MirrorBallScene` take one as `backdrop`, and your own scene can call `backdrop.compute_colors`.
+A `Backdrop` gives every direction a colour, either solid or a gradient from the horizon to the zenith, with optional noise. It is fixed in space, so rotating the view is like turning around inside it. `SurfaceScene` and `VolumeScene` take one as `backdrop`, and your own scene can call `backdrop.compute_colors`.
 
 > **Note:** a gradient looks the same all the way around, so sideways rotation only shows in the backdrop if it has noise.
 
@@ -130,7 +173,10 @@ uv run vtests/run_all.py
 
 ```text
 SceneRenderer/
-├── src/hlidskjalf/  # the camera, the window, and the scenes that come with it
+├── src/hlidskjalf/  # the camera and the backdrop, which everything below shares
+│   ├── surfaces/  # shapes given by a distance function: ray tracing, materials and light
+│   ├── volumes/  # values on a grid: volume rendering
+│   └── views/  # the window, and saving pictures and animations
 ├── demos/  # scripts that show what the library does
 ├── gallery/  # the figures above
 ├── utests/  # unit tests

@@ -11,8 +11,9 @@ import unittest
 import numpy
 
 ## local
-from hlidskjalf import create_camera_rays, render_pictures
+from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.views import render_pictures
 
 ##
 ## === HELPERS

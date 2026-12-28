@@ -12,11 +12,12 @@ import unittest
 import numpy
 
 ## local
-from hlidskjalf import compute_intersections, wireframe
+from hlidskjalf import compute_intersections
 from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
-from hlidskjalf.volume_scene import TransferTable, VolumeScene
-from hlidskjalf.wireframe import Wireframe
+from hlidskjalf.volumes import wireframe
+from hlidskjalf.volumes.volume_scene import TransferTable, VolumeScene
+from hlidskjalf.volumes.wireframe import Wireframe
 
 ##
 ## === HELPERS

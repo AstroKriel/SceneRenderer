@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitCamera
-from hlidskjalf.view_scenes import PIXEL_DIVISORS, SceneViewer
+from hlidskjalf.views.view_scenes import PIXEL_DIVISORS, SceneViewer
 
 ##
 ## === HELPERS

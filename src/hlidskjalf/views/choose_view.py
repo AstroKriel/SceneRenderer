@@ -9,7 +9,11 @@ from enum import Enum
 from pathlib import Path
 
 ## local
-from hlidskjalf import camera_info, move_camera, render_pictures
+from hlidskjalf.views import (
+    camera_info,
+    move_camera,
+    render_pictures,
+)
 from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
 
 ##
@@ -73,7 +77,7 @@ def _explore_scene(
     show_camera_info: bool,
 ) -> OrbitCamera:
     ## imported here, because the other views should work without `pygame`
-    from hlidskjalf import view_scenes
+    from hlidskjalf.views import view_scenes
     viewer = view_scenes.SceneViewer(
         scene,
         camera=camera,

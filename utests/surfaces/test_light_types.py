@@ -1,0 +1,66 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import unittest
+
+## third-party
+import numpy
+
+## local
+from hlidskjalf import create_camera_rays
+from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.surfaces import light_types
+
+##
+## === TEST SUITE
+##
+
+
+class TestLightSource(unittest.TestCase):
+
+    def test_angles_match_the_camera(
+        self,
+    ) -> None:
+        for azimuth, elevation in [(0.0, 0.0), (0.6, 0.3), (4.0, -1.2)]:
+            light_source = light_types.LightSource(
+                azimuth=azimuth,
+                elevation=elevation,
+                distance=2.5,
+            )
+            camera = OrbitCamera(
+                target=(0.0, 0.0, 0.0),
+                distance=2.5,
+                azimuth=azimuth,
+                elevation=elevation,
+                field_of_view=1.0,
+                num_pixels_x=1,
+                num_pixels_z=1,
+            )
+            numpy.testing.assert_allclose(
+                light_source.compute_position(),
+                create_camera_rays.compute_camera_position(camera),
+                atol=1e-12,
+            )
+
+    def test_target_shifts_the_position(
+        self,
+    ) -> None:
+        light_source = light_types.LightSource()
+        numpy.testing.assert_allclose(
+            numpy.subtract(light_source.compute_position((1.0, -2.0, 3.0)), light_source.compute_position()),
+            (1.0, -2.0, 3.0),
+        )
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST
