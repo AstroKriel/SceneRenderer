@@ -8,6 +8,9 @@
 from enum import Enum
 from pathlib import Path
 
+## personal (remote)
+from heimdall import validate_enums
+
 ## local
 from hlidskjalf.scene_types import (
     DisplayFn,
@@ -37,11 +40,14 @@ class Views(str, Enum):
 def resolve_view(
     view: str | Views,
 ) -> Views:
-    """Resolve `view` (a `Views` member or its value) to a `Views` member."""
-    valid_values = [_view.value for _view in Views]
-    if view not in valid_values:
-        raise ValueError(f"`view` must be one of {valid_values}; got `{view}`.")
-    return Views(view)
+    """Resolve `view` (a `Views` member or its value, in any case) to a `Views` member."""
+    return Views(
+        validate_enums.as_valid_member(
+            member=view,
+            valid_enums=Views,
+            param_name="view",
+        ),
+    )
 
 
 ##

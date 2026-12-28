@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import dataclasses
 import unittest
 
 ## third-party
@@ -76,6 +77,14 @@ class TestCameraPosition(unittest.TestCase):
             camera=make_camera(elevation=0.5 * numpy.pi),
             expected=[1.0, 2.0, 8.0],
         )
+
+    def test_field_of_view_must_be_between_the_bounds(
+        self,
+    ) -> None:
+        for field_of_view in (0.0, numpy.pi):
+            with self.subTest(field_of_view=field_of_view):
+                with self.assertRaisesRegex(ValueError, "`field_of_view` must lie in"):
+                    dataclasses.replace(make_camera(), field_of_view=field_of_view)
 
 
 class TestCameraRays(unittest.TestCase):
