@@ -30,6 +30,37 @@ DistanceFn: TypeAlias = Callable[..., float]
 MAX_SURFACE_STEPS: int = 300
 
 ##
+## === BOUNDS
+##
+
+
+@numba.njit(error_model="numpy")
+def compute_gap_to_ball(
+    point: Vector,
+    center: Vector,
+    radius: float,
+) -> float:
+    """Compute the distance from a point to a ball, negative inside."""
+    offset = vector_operators.move_point(point, center, -1.0)
+    return numpy.sqrt(vector_operators.compute_dot(offset, offset)) - radius
+
+
+@numba.njit(error_model="numpy")
+def compute_ball_interval(
+    ray_origin: Vector,
+    ray_direction: Vector,
+    center: Vector,
+    radius: float,
+) -> tuple[float, float]:
+    """Compute where one ray enters and leaves a ball; the same as `compute_intersections.compute_ball_interval`, for use inside compiled loops."""
+    offset = vector_operators.move_point(ray_origin, center, -1.0)
+    half_b = vector_operators.compute_dot(ray_direction, offset)
+    c = vector_operators.compute_dot(offset, offset) - radius**2
+    half_chord = numpy.sqrt(max(half_b**2 - c, 0.0))
+    return max(-half_b - half_chord, 0.0), max(-half_b + half_chord, 0.0)
+
+
+##
 ## === SURFACE
 ##
 

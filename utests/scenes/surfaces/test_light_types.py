@@ -50,8 +50,9 @@ class TestLightSource(unittest.TestCase):
         self,
     ) -> None:
         light_source = light_types.LightSource()
+        shifted_light_source = light_types.LightSource(target=(1.0, -2.0, 3.0))
         numpy.testing.assert_allclose(
-            numpy.subtract(light_source.compute_position((1.0, -2.0, 3.0)), light_source.compute_position()),
+            numpy.subtract(shifted_light_source.compute_position(), light_source.compute_position()),
             (1.0, -2.0, 3.0),
         )
 

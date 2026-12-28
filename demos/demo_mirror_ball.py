@@ -24,6 +24,7 @@ from hlidskjalf.backdrop import Backdrop, BackdropNoise
 from hlidskjalf.scene_types import Ball, OrbitCamera
 from hlidskjalf.scenes.surfaces.material_types import Material
 from hlidskjalf.scenes.surfaces.surface_scene import SurfaceScene
+from hlidskjalf.scenes.surfaces.surface_types import Surface
 from hlidskjalf.views import camera_info, choose_view
 from hlidskjalf.views.choose_view import Views
 
@@ -72,16 +73,20 @@ def compute_distance(
 
 
 SCENE: SurfaceScene = SurfaceScene(
-    distance_fn=compute_distance,
-    bounds=Ball(
-        center=(0.0, 0.0, 0.0),
-        radius=1.1,
-    ),
-    ## black, so that all of the light from the ball is reflected
-    material=Material(
-        color=(0.0, 0.0, 0.0),
-        reflection=0.85,
-    ),
+    surfaces=[
+        Surface(
+            distance_fn=compute_distance,
+            bounds=Ball(
+                center=(0.0, 0.0, 0.0),
+                radius=1.1,
+            ),
+            ## black, so that all of the light from the ball is reflected
+            material=Material(
+                color=(0.0, 0.0, 0.0),
+                reflection=0.85,
+            ),
+        ),
+    ],
     backdrop=BACKDROP,
     ## stricter than usual, which keeps the rim of a mirror sharp
     hit_tolerance=1e-5,
