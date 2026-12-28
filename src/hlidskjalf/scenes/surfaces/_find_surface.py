@@ -20,7 +20,7 @@ from hlidskjalf.vector_operators import Vector
 ## === TYPE ALIASES
 ##
 
-## takes x, y, z and any further parameters, and returns the distance to the surface; compiled with `numba`
+## takes x, y, z and any further parameters, and returns the signed distance to the surface, negative inside; compiled with `numba`
 DistanceFn: TypeAlias = Callable[..., float]
 
 ##
