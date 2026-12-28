@@ -542,7 +542,7 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
     def test_nearest_surface_is_seen(
         self,
     ) -> None:
-        """Whatever the order they are listed in, and with different kinds of distance function."""
+        """Whatever the order they are listed in, and with different kinds of signed distance function."""
         near_surface = make_quartic_surface(
             center_z=0.0,
             material=Material(glow_color=(1.0, 0.0, 0.0)),

@@ -73,12 +73,12 @@ def _ensure_fn_is_compiled(
 @dataclass(frozen=True)
 class Surface:
     """
-    One object in a scene: its shape, given by a function that says how far away it is, and what it is made of.
+    One object in a scene: its shape, given by a signed distance function, and what it is made of.
 
     Fields
     ---
     - `distance_fn`:
-        Returns the distance from a point to the surface, negative inside (a signed distance function). Inside `bounds`, it may return less than the distance, but not more, or rays can jump over the surface.
+        A signed distance function: returns the distance from a point to the surface, negative inside. Inside `bounds`, it may return less than the distance, but not more, or rays can jump over the surface.
 
     - `bounds`:
         A ball around the whole surface. Rays only look inside it, so it cuts off anything that sticks out.

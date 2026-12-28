@@ -22,7 +22,7 @@ from hlidskjalf.vector_operators import Vector
 ##
 ## === HITS
 ## each loop in this file runs over many rays in parallel, for one surface at a time.
-## numba compiles it once for each distance function, whatever else is in the scene.
+## numba compiles it once for each signed distance function, whatever else is in the scene.
 ##
 
 

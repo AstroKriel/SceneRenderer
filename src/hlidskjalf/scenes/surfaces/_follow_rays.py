@@ -254,7 +254,7 @@ def compute_ray_colors(
     """
     Follow rays to the nearest surface and through their reflections; one that hits nothing, or nothing more, sees the backdrop.
 
-    All rays take one bounce together. Each step of a bounce goes through the surfaces one at a time, so a scene can mix any distance functions.
+    All rays take one bounce together. Each step of a bounce goes through the surfaces one at a time, so a scene can mix any signed distance functions.
 
     Parameters
     ---

@@ -1,6 +1,6 @@
 # SceneRenderer (`hlidskjalf`; Odin's high seat)
 
-Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these, along with two ways to render: shapes given by distance functions are ray traced, and a cube of values is volume rendered. A project can also bring a scene of its own, as long as it can say what colour arrives along a ray. It all runs on the CPU, and the window is limited to rotating, panning and zooming.
+Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these, along with two ways to render: shapes given by signed distance functions are ray traced, and a cube of values is volume rendered. A project can also bring a scene of its own, as long as it can say what colour arrives along a ray. It all runs on the CPU, and the window is limited to rotating, panning and zooming.
 
 <p align="center">
   <img src="./gallery/turbulent_cube.png" width="60%" alt="A cube of synthetic turbulence on white, with lines along its edges">
@@ -38,7 +38,7 @@ Drag to rotate, drag with the right button to pan, scroll to zoom, and press esc
 
 ### Showing surfaces
 
-`SurfaceScene` ray traces any shape that you can describe with a signed distance function: how far a point is from the surface, negative inside. It finds the surface, and adds light, shadows and reflections. A scene holds one or more surfaces, which shadow and reflect each other. This is a ring with a mirror ball in the middle:
+`SurfaceScene` ray traces any shape that you can describe with a signed distance function: how far a point is from the surface, negative inside. Each ray marches along that function: the distance says how far it can safely step, and the ray has hit the surface once the distance is almost zero. From there, it marches on to find shadows and reflections. A scene holds one or more surfaces, which shadow and reflect each other. This is a ring with a mirror ball in the middle:
 
 ```python
 import numba
@@ -117,7 +117,7 @@ surface_scene = SurfaceScene(
 )
 ```
 
-Shapes that should become one object, with one material, belong in one distance function: `min(a, b)` joins two of them, and `max(a, -b)` cuts the second out of the first.
+Shapes that should become one object, with one material, belong in one signed distance function: `min(a, b)` joins two of them, and `max(a, -b)` cuts the second out of the first.
 
 > **Note:** a compiled function treats the values it reads from outside as fixed. To change a number without compiling again, make it an extra argument after `x, y, z`, and pass its value in `distance_params`, `color_params` or `glow_params`.
 
@@ -217,7 +217,7 @@ uv run vtests/run_all.py
 SceneRenderer/
 ├── src/hlidskjalf/  # the camera and the backdrop, which everything below shares
 │   ├── scenes/  # the two ways to render
-│   │   ├── surfaces/  # ray traced: shapes given by distance functions, with materials and light
+│   │   ├── surfaces/  # ray traced, by marching along signed distance functions; materials and light
 │   │   └── volumes/  # volume rendered: values on a grid
 │   └── views/  # the window, and saving pictures and animations
 ├── demos/  # scripts that show what the library does
