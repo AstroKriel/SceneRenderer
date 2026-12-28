@@ -13,6 +13,9 @@ import matplotlib.image as mpl_image
 import numpy
 from PIL import Image
 
+## personal (remote)
+from heimdall import validate_types
+
 ## local
 from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import (
@@ -37,8 +40,12 @@ def render_picture(
 
     Several passes are averaged, each with its rays in a different part of the pixel. This smooths edges, and any noise in the scene falls as one over the square root of `num_passes`.
     """
-    if num_passes < 1:
-        raise ValueError(f"`num_passes` must be at least 1; got {num_passes}.")
+    validate_types.ensure_finite_int(
+        param=num_passes,
+        param_name="num_passes",
+        require_positive=True,
+        allow_zero=False,
+    )
     summed_colors = numpy.zeros((camera.num_pixels_z * camera.num_pixels_x, 3))
     for pass_index in range(num_passes):
         summed_colors += scene.compute_ray_colors(

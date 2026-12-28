@@ -13,8 +13,11 @@ import numba
 import numpy
 from numpy.typing import NDArray
 
+## personal (remote)
+from heimdall import validate_types
+
 ## local
-from hlidskjalf import compute_intersections
+from hlidskjalf import compute_intersections, validate_colors
 from hlidskjalf.scene_types import Box, FloatArray
 
 ##
@@ -42,11 +45,16 @@ class Wireframe:
     def __post_init__(
         self,
     ) -> None:
-        if not self.line_width > 0.0:
-            raise ValueError(f"`line_width` must be positive; got {self.line_width}.")
-        color_is_valid = all(0.0 <= _channel <= 1.0 for _channel in self.color)
-        if not color_is_valid:
-            raise ValueError(f"`color` must be between 0 and 1; got {self.color}.")
+        validate_types.ensure_finite_scalar(
+            param=self.line_width,
+            param_name="line_width",
+            require_positive=True,
+            allow_zero=False,
+        )
+        validate_colors.ensure_color(
+            color=self.color,
+            param_name="color",
+        )
 
 
 ##

@@ -13,6 +13,9 @@ from typing import Any
 import numpy
 from numpy.typing import NDArray
 
+## personal (remote)
+from heimdall import validate_arrays, validate_types
+
 ## local
 from hlidskjalf import compute_intersections
 from hlidskjalf.backdrop import Backdrop, create_solid_backdrop
@@ -55,17 +58,21 @@ class TransferTable:
     def __post_init__(
         self,
     ) -> None:
-        if not self.value_bounds[0] < self.value_bounds[1]:
-            raise ValueError(f"`value_bounds` must increase; got {self.value_bounds}.")
+        validate_types.ensure_ordered_pair(
+            param=self.value_bounds,
+            param_name="value_bounds",
+            strict_ordering=True,
+        )
         num_entries = self.extinctions.shape[0]
         if num_entries < 2 or self.colors.shape != (num_entries, 3):
             raise ValueError(
                 "`colors` must have shape (num_entries, 3) and `extinctions` (num_entries,), with at least 2"
                 f" entries; got {self.colors.shape} and {self.extinctions.shape}.",
             )
-        extinctions_are_valid = bool(numpy.all(self.extinctions >= 0.0))
-        if not extinctions_are_valid:
-            raise ValueError("`extinctions` must not be negative or NaN.")
+        validate_arrays.ensure_nonnegative_array(
+            array=self.extinctions,
+            param_name="extinctions",
+        )
 
 
 @dataclass(frozen=True)
@@ -102,14 +109,22 @@ class VolumeScene:
             raise ValueError(
                 f"`values` must be 3D with at least 2 cells along each axis; got shape {self.values.shape}.",
             )
-        if not self.steps_per_cell > 0.0:
-            raise ValueError(f"`steps_per_cell` must be positive; got {self.steps_per_cell}.")
-        num_undefined = int(numpy.count_nonzero(~numpy.isfinite(self.values)))
-        if num_undefined > 0:
-            raise ValueError(
-                f"cannot render `values`: {num_undefined} of {self.values.size} are NaN or infinite, so they have"
-                " no colour. Find out why they are there, or replace them in your own script.",
+        validate_types.ensure_finite_scalar(
+            param=self.steps_per_cell,
+            param_name="steps_per_cell",
+            require_positive=True,
+            allow_zero=False,
+        )
+        try:
+            validate_arrays.ensure_finite_array(
+                array=self.values,
+                param_name="values",
             )
+        except ValueError as error:
+            raise ValueError(
+                f"cannot render: {error} Such values have no colour. Find out why they are there, or replace them in"
+                " your own script.",
+            ) from error
 
     @cached_property
     def cell_widths(

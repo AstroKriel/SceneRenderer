@@ -7,6 +7,9 @@
 ## third-party
 import numpy
 
+## personal (remote)
+from heimdall import validate_types
+
 ## local
 from hlidskjalf.scene_types import ExtinctionFn, FloatArray
 
@@ -35,8 +38,12 @@ def compute_optical_depth(
     - `extinction_fn`:
         Takes positions of shape (num_rays, 3), and returns the extinction at each, of shape (num_rays,), in inverse length.
     """
-    if num_steps < 1:
-        raise ValueError(f"`num_steps` must be at least 1; got {num_steps}.")
+    validate_types.ensure_finite_int(
+        param=num_steps,
+        param_name="num_steps",
+        require_positive=True,
+        allow_zero=False,
+    )
     step_sizes = (exit_distances - enter_distances) / num_steps
     optical_depth = numpy.zeros_like(step_sizes)
     for step_index in range(num_steps):

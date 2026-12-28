@@ -14,6 +14,9 @@ from typing import Protocol, TypeAlias
 import numpy
 from numpy.typing import NDArray
 
+## personal (remote)
+from heimdall import validate_types
+
 ##
 ## === TYPE ALIASES
 ##
@@ -45,8 +48,12 @@ class Ball:
     def __post_init__(
         self,
     ) -> None:
-        if not self.radius > 0.0:
-            raise ValueError(f"`radius` must be positive; got {self.radius}.")
+        validate_types.ensure_finite_scalar(
+            param=self.radius,
+            param_name="radius",
+            require_positive=True,
+            allow_zero=False,
+        )
 
 
 @dataclass(frozen=True)
@@ -107,10 +114,18 @@ class OrbitCamera:
     def __post_init__(
         self,
     ) -> None:
-        if not self.distance > 0.0:
-            raise ValueError(f"`distance` must be positive; got {self.distance}.")
-        if not abs(self.elevation) <= 0.5 * math.pi:
-            raise ValueError(f"`elevation` must be between -pi/2 and pi/2; got {self.elevation}.")
+        validate_types.ensure_finite_scalar(
+            param=self.distance,
+            param_name="distance",
+            require_positive=True,
+            allow_zero=False,
+        )
+        validate_types.ensure_in_bounds(
+            param=self.elevation,
+            param_name="elevation",
+            min_value=-0.5 * math.pi,
+            max_value=0.5 * math.pi,
+        )
         if not 0.0 < self.field_of_view < math.pi:
             raise ValueError(f"`field_of_view` must be between 0 and pi; got {self.field_of_view}.")
 

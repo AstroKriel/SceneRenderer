@@ -23,7 +23,7 @@ class TestMaterial(unittest.TestCase):
     def test_color_must_be_fractions(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "`color`"):
+        with self.assertRaisesRegex(ValueError, "`color\\[1\\]`"):
             material_types.Material(color=(0.0, 1.2, 0.0))
 
     def test_settings_must_be_fractions(
@@ -39,7 +39,7 @@ class TestMaterial(unittest.TestCase):
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`film_thickness`"):
             material_types.Material(film_thickness=-1.0)
-        with self.assertRaisesRegex(ValueError, "`glow_color`"):
+        with self.assertRaisesRegex(ValueError, "`glow_color\\[1\\]`"):
             material_types.Material(glow_color=(1.0, -0.1, 0.0))
 
     def test_full_gloss_is_a_mirror_with_a_highlight(
