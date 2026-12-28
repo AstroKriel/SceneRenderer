@@ -268,7 +268,7 @@ def compute_ray_colors(
     ## a copy, because reflections change it
     ray_directions = numpy.array(ray_directions, order="C")
     start_distances = numpy.zeros(num_rays)
-    ray_indices: NDArray[numpy.int64] = numpy.arange(num_rays)
+    ray_indices: NDArray[numpy.int64] = numpy.arange(num_rays, dtype=numpy.int64)
     random_numbers = _sample_reflections.draw_random_numbers(ray_seeds, lighting.max_reflections)
     ## with these shapes, a scene without light sources has empty tables
     light_positions = numpy.array(
