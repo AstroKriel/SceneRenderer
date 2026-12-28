@@ -1,6 +1,6 @@
 # SceneRenderer (`hlidskjalf`; Odin's high seat)
 
-Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these, along with two ways to render: a shape given by a distance function is ray traced, and a cube of values is volume rendered. A project can also bring a scene of its own, as long as it can say what colour arrives along a ray. It all runs on the CPU, and the window is limited to rotating, panning and zooming.
+Projects that render a three-dimensional scene all need a camera, a window to move around in, and a way to save pictures, whatever the scene is. `hlidskjalf` provides these, along with two ways to render: shapes given by distance functions are ray traced, and a cube of values is volume rendered. A project can also bring a scene of its own, as long as it can say what colour arrives along a ray. It all runs on the CPU, and the window is limited to rotating, panning and zooming.
 
 <p align="center">
   <img src="./gallery/turbulent_cube.png" width="60%" alt="A cube of synthetic turbulence on white, with lines along its edges">
@@ -36,9 +36,9 @@ Drag to rotate, drag with the right button to pan, scroll to zoom, and press esc
 
 `demo_mirror_ball.py` has the same options, and shows a ray traced mirror ball in front of a backdrop.
 
-### Showing a surface
+### Showing surfaces
 
-`SurfaceScene` renders any shape that you can describe with a signed distance function: how far a point is from the surface, negative inside. It finds the surface, and adds light, shadows and reflections. This is a ring:
+`SurfaceScene` ray traces any shape that you can describe with a signed distance function: how far a point is from the surface, negative inside. It finds the surface, and adds light, shadows and reflections. A scene holds one or more surfaces, which shadow and reflect each other. This is a ring with a mirror ball in the middle:
 
 ```python
 import numba
@@ -46,42 +46,62 @@ import numpy
 from hlidskjalf.scene_types import Ball
 from hlidskjalf.scenes.surfaces.material_types import Material
 from hlidskjalf.scenes.surfaces.surface_scene import SurfaceScene
+from hlidskjalf.scenes.surfaces.surface_types import Surface
 
 
 @numba.njit
-def compute_distance(x, y, z):
-    return numpy.sqrt((numpy.sqrt(x**2 + y**2) - 0.7)**2 + z**2) - 0.25
+def compute_ring_distance(x, y, z):
+    return numpy.sqrt((numpy.sqrt(x**2 + y**2) - 0.7)**2 + z**2) - 0.2
 
 
-surface_scene = SurfaceScene(
-    distance_fn=compute_distance,
+@numba.njit
+def compute_ball_distance(x, y, z):
+    return numpy.sqrt(x**2 + y**2 + z**2) - 0.4
+
+
+ring = Surface(
+    distance_fn=compute_ring_distance,
     bounds=Ball(
         center=(0.0, 0.0, 0.0),
         radius=1.0,
     ),
-    material=Material(
-        color=(1.0, 0.56, 0.36),
-        glossiness=0.8,
-        specular=0.6,
-        reflection=0.2,
-    ),
+    material=Material(color=(1.0, 0.56, 0.36)),
 )
+ball = Surface(
+    distance_fn=compute_ball_distance,
+    bounds=Ball(
+        center=(0.0, 0.0, 0.0),
+        radius=0.5,
+    ),
+    material=Material(reflection=0.8),
+)
+surface_scene = SurfaceScene(surfaces=[ring, ball])
 ```
+
+Each `Surface` has its own:
 
 | Argument | What it is |
 |---|---|
 | `distance_fn` | the shape; compiled with `@numba.njit`, because it is called many times per ray |
 | `bounds` | a ball around the whole shape, so that rays know where to look |
 | `material` | optional: colour, glossiness, reflections, metal, a thin film, or a glow; plain matt white if left out |
-| `light_source`, `lighting` | optional: where the light comes from, and how bright it is |
-| `backdrop` | optional: what is behind the shape, and in its reflections; black if left out |
 | `color_fn`, `glow_fn` | optional: compiled functions that vary the colour and the glow from point to point |
+
+The `SurfaceScene` holds what they share:
+
+| Argument | What it is |
+|---|---|
+| `surfaces` | the list of surfaces |
+| `light_source`, `lighting` | optional: where the light comes from, and how bright it is |
+| `backdrop` | optional: what is behind the surfaces, and in their reflections; black if left out |
+
+Shapes that should become one object, with one material, belong in one distance function: `min(a, b)` joins two of them, and `max(a, -b)` cuts the second out of the first.
 
 > **Note:** a compiled function treats the values it reads from outside as fixed. To change a number without compiling again, make it an extra argument after `x, y, z`, and pass its value in `distance_params`, `color_params` or `glow_params`.
 
 ### Showing a cube of values
 
-`VolumeScene` renders values on a uniform grid, where a `TransferTable` sets the colour and extinction of each value:
+`VolumeScene` volume renders values on a uniform grid, where a `TransferTable` sets the colour and extinction of each value:
 
 ```python
 import numpy
@@ -174,8 +194,9 @@ uv run vtests/run_all.py
 ```text
 SceneRenderer/
 ├── src/hlidskjalf/  # the camera and the backdrop, which everything below shares
-│   ├── surfaces/  # shapes given by a distance function: ray tracing, materials and light
-│   ├── volumes/  # values on a grid: volume rendering
+│   ├── scenes/  # the two ways to render
+│   │   ├── surfaces/  # ray traced: shapes given by distance functions, with materials and light
+│   │   └── volumes/  # volume rendered: values on a grid
 │   └── views/  # the window, and saving pictures and animations
 ├── demos/  # scripts that show what the library does
 ├── gallery/  # the figures above
