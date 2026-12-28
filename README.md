@@ -92,8 +92,30 @@ The `SurfaceScene` holds what they share:
 | Argument | What it is |
 |---|---|
 | `surfaces` | the list of surfaces |
-| `light_source`, `lighting` | optional: where the light comes from, and how bright it is |
+| `light_sources` | optional: a list of lights, each with its own position, colour and brightness; one white light if left out |
+| `lighting` | optional: the light from all around, how sharp shadows are, fog, and how often a ray may bounce |
 | `backdrop` | optional: what is behind the surfaces, and in their reflections; black if left out |
+
+To light the same surfaces with a warm light and a dimmer blue one from the other side:
+
+```python
+from hlidskjalf.scenes.surfaces.light_types import LightSource
+
+surface_scene = SurfaceScene(
+    surfaces=[ring, ball],
+    light_sources=[
+        LightSource(
+            azimuth=0.5,
+            color=(1.0, 0.9, 0.7),
+        ),
+        LightSource(
+            azimuth=3.6,
+            color=(0.4, 0.6, 1.0),
+            brightness=0.5,
+        ),
+    ],
+)
+```
 
 Shapes that should become one object, with one material, belong in one distance function: `min(a, b)` joins two of them, and `max(a, -b)` cuts the second out of the first.
 
