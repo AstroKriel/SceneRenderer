@@ -29,10 +29,12 @@ A project that opens a window depends on `hlidskjalf[interactive]`, which adds `
 ### Exploring an example
 
 ```bash
-uv run demos/demo_turbulent_cube_window.py
+uv run demos/demo_turbulent_cube.py
 ```
 
-Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. `demo_mirror_ball_window.py` opens the mirror ball in the same way, and the other scripts in `demos/` save figures next to themselves.
+Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The script then prints the view you stopped at. To save a picture of it, paste those lines into `CAMERA` in the script, and set `INTERACTIVE` to `False`.
+
+`demo_mirror_ball_window.py` opens the mirror ball in the same way, and the other scripts in `demos/` save figures next to themselves.
 
 ### Showing a cube of values
 
