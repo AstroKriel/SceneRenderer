@@ -27,7 +27,7 @@ from hlidskjalf.scenes.volumes.wireframe import Wireframe, compute_wireframe_dis
 BLACK_BACKDROP: Backdrop = create_solid_backdrop((0.0, 0.0, 0.0))
 
 ##
-## === HOW VALUES LOOK
+## === DATA TYPES
 ##
 
 
@@ -66,11 +66,6 @@ class TransferTable:
         extinctions_are_valid = bool(numpy.all(self.extinctions >= 0.0))
         if not extinctions_are_valid:
             raise ValueError("`extinctions` must not be negative or NaN.")
-
-
-##
-## === A CUBE OF VALUES
-##
 
 
 @dataclass(frozen=True)

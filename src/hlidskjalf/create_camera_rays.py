@@ -76,15 +76,16 @@ def create_camera_rays(
     pixel_indices_z = numpy.arange(camera.num_pixels_z)
     offsets_right = (pixel_indices_x + 0.5 + pixel_shift[0] - 0.5 * camera.num_pixels_x) * pixel_width
     offsets_up = (0.5 * camera.num_pixels_z - pixel_indices_z - 0.5 + pixel_shift[1]) * pixel_width
-    ray_directions = (
+    ray_directions: FloatArray = (
         forward + offsets_up[:, numpy.newaxis, numpy.newaxis] * up +
         offsets_right[numpy.newaxis, :, numpy.newaxis] * right
     ).reshape(-1, 3)
-    return ray_directions / numpy.linalg.norm(
+    ray_lengths: FloatArray = numpy.linalg.norm(
         ray_directions,
         axis=1,
         keepdims=True,
     )
+    return ray_directions / ray_lengths
 
 
 ## } MODULE

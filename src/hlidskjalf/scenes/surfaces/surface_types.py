@@ -56,8 +56,8 @@ def _get_even_glow(
 
 
 def _ensure_fn_is_compiled(
-    fn: Callable[..., Any],
     *,
+    fn: Callable[..., Any],
     param_name: str,
 ) -> None:
     fn_is_compiled = numba_extending.is_jitted(fn)
@@ -107,7 +107,10 @@ class Surface:
             ("color_fn", self.color_fn),
             ("glow_fn", self.glow_fn),
         ):
-            _ensure_fn_is_compiled(fn, param_name=param_name)
+            _ensure_fn_is_compiled(
+                fn=fn,
+                param_name=param_name,
+            )
 
 
 ## } MODULE

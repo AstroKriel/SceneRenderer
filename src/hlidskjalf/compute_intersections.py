@@ -8,7 +8,11 @@
 import numpy
 
 ## local
-from hlidskjalf.scene_types import Ball, Box, FloatArray
+from hlidskjalf.scene_types import (
+    Ball,
+    Box,
+    FloatArray,
+)
 
 ##
 ## === GLOBAL PARAMS

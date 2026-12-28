@@ -103,6 +103,7 @@ class SurfaceScene:
         ray_directions: FloatArray,
     ) -> FloatArray:
         """Compute the colour seen along each ray, which may be brighter than 1; shape (num_rays, 3)."""
+        num_rays: int = ray_directions.shape[0]
         return _follow_rays.compute_ray_colors(
             surfaces=self.surfaces,
             ray_origin=ray_origin,
@@ -114,7 +115,7 @@ class SurfaceScene:
             ray_seeds=self.random_generator.integers(
                 low=0,
                 high=2**32,
-                size=ray_directions.shape[0],
+                size=num_rays,
             ),
         )
 

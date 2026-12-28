@@ -14,7 +14,11 @@ from numpy.typing import NDArray
 
 ## local
 from hlidskjalf import vector_operators
-from hlidskjalf.scenes.surfaces import _block_light, _find_surface, _shade_surface
+from hlidskjalf.scenes.surfaces import (
+    _block_light,
+    _find_surface,
+    _shade_surface,
+)
 from hlidskjalf.scenes.surfaces._find_surface import SignedDistanceFn
 from hlidskjalf.scenes.surfaces.surface_types import ColorFn, GlowFn
 from hlidskjalf.vector_operators import Vector

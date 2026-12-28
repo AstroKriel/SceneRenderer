@@ -15,7 +15,11 @@ from PIL import Image
 
 ## local
 from hlidskjalf import create_camera_rays
-from hlidskjalf.scene_types import FloatArray, OrbitCamera, Scene
+from hlidskjalf.scene_types import (
+    FloatArray,
+    OrbitCamera,
+    Scene,
+)
 
 ##
 ## === PICTURES

@@ -15,7 +15,12 @@ import numpy
 
 ## local
 from hlidskjalf import create_camera_rays
-from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
+from hlidskjalf.scene_types import (
+    DisplayFn,
+    FloatArray,
+    OrbitCamera,
+    Scene,
+)
 from hlidskjalf.views import camera_info, move_camera
 
 ## pygame prints a greeting when it is imported, unless this is set first

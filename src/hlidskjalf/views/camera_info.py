@@ -11,7 +11,11 @@ import math
 import numpy
 from matplotlib import font_manager
 from numpy.typing import NDArray
-from PIL import Image, ImageDraw, ImageFont
+from PIL import (
+    Image,
+    ImageDraw,
+    ImageFont,
+)
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitCamera
@@ -34,8 +38,8 @@ FONT_SIZES_PER_HEIGHT: float = 45.0
 
 
 def _format_length(
-    length: float,
     *,
+    length: float,
     num_decimals: int,
 ) -> str:
     ## adding zero turns -0.0 into 0.0
@@ -57,14 +61,14 @@ def format_camera(
     num_decimals = 3 - math.floor(math.log10(camera.distance))
     target_x, target_y, target_z = (
         _format_length(
-            _length,
+            length=_length,
             num_decimals=num_decimals,
         ) for _length in camera.target
     )
     return {
         "target": f"({target_x}, {target_y}, {target_z})",
         "distance": _format_length(
-            camera.distance,
+            length=camera.distance,
             num_decimals=num_decimals,
         ),
         "azimuth": f"{camera.azimuth:.3f}",

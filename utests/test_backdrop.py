@@ -12,7 +12,11 @@ import unittest
 import numpy
 
 ## local
-from hlidskjalf.backdrop import Backdrop, BackdropNoise, create_solid_backdrop
+from hlidskjalf.backdrop import (
+    Backdrop,
+    BackdropNoise,
+    create_solid_backdrop,
+)
 from hlidskjalf.scene_types import FloatArray
 
 ##
