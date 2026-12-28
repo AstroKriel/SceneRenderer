@@ -16,14 +16,14 @@ from numpy.typing import NDArray
 ## local
 from hlidskjalf import backdrop, vector_operators
 from hlidskjalf.backdrop import BackdropParams
-from hlidskjalf.surfaces import (
+from hlidskjalf.scenes.surfaces import (
     _compute_film_colors,
     _find_surface,
     _sample_reflections,
     _shade_surface,
 )
-from hlidskjalf.surfaces._find_surface import DistanceFn
-from hlidskjalf.surfaces._shade_surface import LightingParams, MaterialParams
+from hlidskjalf.scenes.surfaces._find_surface import DistanceFn
+from hlidskjalf.scenes.surfaces._shade_surface import LightingParams, MaterialParams
 from hlidskjalf.vector_operators import Vector
 
 ##

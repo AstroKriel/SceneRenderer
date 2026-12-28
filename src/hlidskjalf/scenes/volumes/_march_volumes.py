@@ -13,7 +13,7 @@ import numpy
 from numpy.typing import NDArray
 
 ## local
-from hlidskjalf.volumes import interpolate_grids
+from hlidskjalf.scenes.volumes import interpolate_grids
 
 ##
 ## === GLOBAL PARAMS

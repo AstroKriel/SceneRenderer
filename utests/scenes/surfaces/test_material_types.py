@@ -11,7 +11,7 @@ import math
 import unittest
 
 ## local
-from hlidskjalf.surfaces import material_types
+from hlidskjalf.scenes.surfaces import material_types
 
 ##
 ## === TEST SUITE

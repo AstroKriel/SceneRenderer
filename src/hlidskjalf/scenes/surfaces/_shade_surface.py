@@ -13,7 +13,7 @@ import numpy
 
 ## local
 from hlidskjalf import vector_operators
-from hlidskjalf.surfaces._find_surface import DistanceFn
+from hlidskjalf.scenes.surfaces._find_surface import DistanceFn
 from hlidskjalf.vector_operators import Vector
 
 ##

@@ -12,7 +12,7 @@ import numpy
 
 ## local
 from hlidskjalf.scene_types import FloatArray
-from hlidskjalf.volumes import compute_transmittance
+from hlidskjalf.scenes.volumes import compute_transmittance
 
 ##
 ## === TEST SUITE

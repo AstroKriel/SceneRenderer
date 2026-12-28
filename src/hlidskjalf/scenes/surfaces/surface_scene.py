@@ -18,11 +18,11 @@ from numba import extending as numba_extending
 from hlidskjalf import compute_intersections
 from hlidskjalf.backdrop import Backdrop, create_solid_backdrop
 from hlidskjalf.scene_types import Ball, FloatArray
-from hlidskjalf.surfaces import _follow_rays, _shade_surface
-from hlidskjalf.surfaces._find_surface import DistanceFn
-from hlidskjalf.surfaces._follow_rays import ColorFn, GlowFn
-from hlidskjalf.surfaces.light_types import Lighting, LightSource
-from hlidskjalf.surfaces.material_types import Material
+from hlidskjalf.scenes.surfaces import _follow_rays, _shade_surface
+from hlidskjalf.scenes.surfaces._find_surface import DistanceFn
+from hlidskjalf.scenes.surfaces._follow_rays import ColorFn, GlowFn
+from hlidskjalf.scenes.surfaces.light_types import Lighting, LightSource
+from hlidskjalf.scenes.surfaces.material_types import Material
 from hlidskjalf.vector_operators import Vector
 
 ##

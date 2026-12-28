@@ -14,7 +14,7 @@ import numpy
 ## local
 from hlidskjalf import vector_operators
 from hlidskjalf.scene_types import FloatArray
-from hlidskjalf.surfaces import _sample_reflections
+from hlidskjalf.scenes.surfaces import _sample_reflections
 from hlidskjalf.vector_operators import Vector
 
 ##

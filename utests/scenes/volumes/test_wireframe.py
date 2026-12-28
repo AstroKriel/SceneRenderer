@@ -15,9 +15,9 @@ import numpy
 from hlidskjalf import compute_intersections
 from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
-from hlidskjalf.volumes import wireframe
-from hlidskjalf.volumes.volume_scene import TransferTable, VolumeScene
-from hlidskjalf.volumes.wireframe import Wireframe
+from hlidskjalf.scenes.volumes import wireframe
+from hlidskjalf.scenes.volumes.volume_scene import TransferTable, VolumeScene
+from hlidskjalf.scenes.volumes.wireframe import Wireframe
 
 ##
 ## === HELPERS

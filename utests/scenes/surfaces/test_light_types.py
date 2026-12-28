@@ -13,7 +13,7 @@ import numpy
 ## local
 from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import OrbitCamera
-from hlidskjalf.surfaces import light_types
+from hlidskjalf.scenes.surfaces import light_types
 
 ##
 ## === TEST SUITE

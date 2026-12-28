@@ -22,8 +22,8 @@ from huginn import manage_log
 ## local
 from hlidskjalf.backdrop import Backdrop, BackdropNoise
 from hlidskjalf.scene_types import Ball, OrbitCamera
-from hlidskjalf.surfaces.material_types import Material
-from hlidskjalf.surfaces.surface_scene import SurfaceScene
+from hlidskjalf.scenes.surfaces.material_types import Material
+from hlidskjalf.scenes.surfaces.surface_scene import SurfaceScene
 from hlidskjalf.views import camera_info, choose_view
 from hlidskjalf.views.choose_view import Views
 
