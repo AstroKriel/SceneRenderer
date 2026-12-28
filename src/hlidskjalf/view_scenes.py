@@ -58,7 +58,7 @@ class SceneViewer:
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until there is one ray per pixel. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
-    With `show_camera_info`, the view is written in the top right corner, and follows the mouse.
+    With `show_camera_info`, the view is written in the top left corner, and follows the mouse.
 
     For a scene that changes with time, `update_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
@@ -238,7 +238,7 @@ class SceneViewer:
                 (num_cols, num_rows),
                 "RGBA",
             ),
-            (window.get_width() - num_cols, 0),
+            (0, 0),
         )
 
     def _show_picture(

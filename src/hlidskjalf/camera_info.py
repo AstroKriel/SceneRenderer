@@ -73,6 +73,13 @@ def format_camera(
     }
 
 
+def format_camera_lines(
+    camera: OrbitCamera,
+) -> str:
+    """Write the view as indented lines, ready to paste into a call of `OrbitCamera`."""
+    return "\n".join(f"    {_name}={_value}," for _name, _value in format_camera(camera).items())
+
+
 ##
 ## === PANEL
 ##
@@ -122,13 +129,13 @@ def add_camera_info(
     *,
     camera: OrbitCamera,
 ) -> FloatArray:
-    """Return a copy of the picture with the view written in its top right corner; whatever does not fit is cut off."""
-    panel = draw_camera_panel(camera)[:picture.shape[0], -picture.shape[1]:] / 255.0
+    """Return a copy of the picture with the view written in its top left corner; whatever does not fit is cut off."""
+    panel = draw_camera_panel(camera)[:picture.shape[0], :picture.shape[1]] / 255.0
     num_rows, num_cols, _ = panel.shape
     opacities = panel[:, :, 3:]
     labelled_picture = numpy.clip(picture, 0.0, 1.0)
-    corner = labelled_picture[:num_rows, -num_cols:]
-    labelled_picture[:num_rows, -num_cols:] = opacities * panel[:, :, :3] + (1.0 - opacities) * corner
+    corner = labelled_picture[:num_rows, :num_cols]
+    labelled_picture[:num_rows, :num_cols] = opacities * panel[:, :, :3] + (1.0 - opacities) * corner
     return labelled_picture
 
 

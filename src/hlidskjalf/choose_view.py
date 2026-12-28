@@ -114,7 +114,7 @@ def show_scene(
         Also the title of the window.
 
     - `show_camera_info`:
-        Write the view in the top right corner; in the window, it follows the mouse.
+        Write the view in the top left corner; in the window, it follows the mouse.
 
     - `num_orbit_frames`, `orbit_seconds`:
         Only used by an orbit, which starts at the azimuth of `camera`.

@@ -33,7 +33,7 @@ from hlidskjalf.wireframe import Wireframe
 
 ## a window to explore, one picture, or an animation; see `Views`
 VIEW: Views = Views.INTERACTIVE
-## write the view in the top right corner
+## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
 ## a larger, smoother version, for the gallery
 SAVE_TO_GALLERY: bool = False
@@ -115,15 +115,6 @@ def make_turbulent_scene() -> volume_scene.VolumeScene:
 ##
 
 
-def print_view(
-    camera: OrbitCamera,
-) -> None:
-    """Print the view as it is written in `CAMERA`."""
-    manage_log.log_note("to save this view, paste these lines into `CAMERA`, and change `VIEW`:")
-    for name, value in camera_info.format_camera(camera).items():
-        manage_log.log_return(f"    {name}={value},")
-
-
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(f"showing a cube of synthetic turbulence; view: {VIEW.value}")
@@ -137,7 +128,8 @@ def main() -> None:
         show_camera_info=SHOW_CAMERA_INFO,
     )
     if VIEW is Views.INTERACTIVE:
-        print_view(last_camera)
+        manage_log.log_note("to save this view, paste these lines into `CAMERA`, and change `VIEW`:")
+        manage_log.log_return(camera_info.format_camera_lines(last_camera))
     else:
         manage_log.log_outcome(
             f"saved the {VIEW.value} in {OUTPUT_DIR}",

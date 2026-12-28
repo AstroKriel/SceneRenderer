@@ -82,7 +82,7 @@ class TestShowScene(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "snapshot.*got `movie`"):
             choose_view.resolve_view("movie")
 
-    def test_snapshot_info_only_changes_top_right(
+    def test_snapshot_info_only_changes_top_left(
         self,
     ) -> None:
         pictures: list[FloatArray] = []
@@ -97,9 +97,9 @@ class TestShowScene(unittest.TestCase):
             self.assertEqual(last_camera, CAMERA)
         is_changed = numpy.any(pictures[0] != pictures[1], axis=-1)
         num_rows, num_cols, _ = camera_info.draw_camera_panel(CAMERA).shape
-        self.assertTrue(is_changed[0, -1])
+        self.assertTrue(is_changed[0, 0])
         self.assertFalse(numpy.any(is_changed[num_rows:]))
-        self.assertFalse(numpy.any(is_changed[:, :-num_cols]))
+        self.assertFalse(numpy.any(is_changed[:, num_cols:]))
 
     def test_orbit_goes_around_once(
         self,

@@ -32,9 +32,9 @@ A project that opens a window depends on `hlidskjalf[interactive]`, which adds `
 uv run demos/demo_turbulent_cube.py
 ```
 
-Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The script then prints the view you stopped at. To save it, paste those lines into `CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top right corner.
+Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The script then prints the view you stopped at. To save it, paste those lines into `CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
 
-`demo_mirror_ball_window.py` opens the mirror ball in the same way, and the other scripts in `demos/` save figures next to themselves.
+`demo_mirror_ball.py` has the same options, and shows a ray traced mirror ball in front of a backdrop.
 
 ### Showing a cube of values
 
@@ -96,7 +96,7 @@ choose_view.show_scene(
 )
 ```
 
-`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top right corner.
+`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top left corner.
 
 ### Showing your own scene
 

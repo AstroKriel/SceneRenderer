@@ -127,8 +127,8 @@ class TestSceneViewer(unittest.TestCase):
             windows.append(pygame.surfarray.array3d(window))
             viewer.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
         ## pygame puts the horizontal axis first
-        self.assertTrue(numpy.all(windows[0][-1, 0] > 0))
-        self.assertTrue(numpy.all(windows[0][0] == 0))
+        self.assertTrue(numpy.all(windows[0][0, 0] > 0))
+        self.assertTrue(numpy.all(windows[0][-1] == 0))
         self.assertTrue(numpy.any(windows[0] != windows[1]))
 
     def test_slow_scene_moves_with_coarse_pictures(
