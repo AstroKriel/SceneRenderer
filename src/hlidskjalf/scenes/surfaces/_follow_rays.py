@@ -23,10 +23,9 @@ from hlidskjalf.scenes.surfaces import (
     _shade_surface,
 )
 from hlidskjalf.scenes.surfaces._shade_surface import LightingParams, MaterialParams
-from hlidskjalf.scenes.surfaces.light_types import Lighting
+from hlidskjalf.scenes.surfaces.light_types import Lighting, LightSource
 from hlidskjalf.scenes.surfaces.material_types import Material
 from hlidskjalf.scenes.surfaces.surface_types import Surface
-from hlidskjalf.vector_operators import Vector
 
 ##
 ## === GLOBAL PARAMS
@@ -74,24 +73,25 @@ def _compute_visible_fractions(
     points: FloatArray,
     normals: FloatArray,
     offsets: FloatArray,
-    light_position: Vector,
+    light_sources: Sequence[LightSource],
     shadow_sharpness: float,
 ) -> FloatArray:
-    """Compute the fraction of the light source that is not blocked, for each point that faces it."""
-    visible_fractions = numpy.ones(points.shape[0])
-    for surface in surfaces:
-        _measure_surfaces.dim_light_source(
-            points=points,
-            normals=normals,
-            offsets=offsets,
-            light_position=light_position,
-            distance_fn=surface.distance_fn,
-            distance_params=surface.distance_params,
-            center=surface.bounds.center,
-            radius=surface.bounds.radius,
-            sharpness=shadow_sharpness,
-            visible_fractions=visible_fractions,
-        )
+    """Compute the fraction of each light source that is not blocked, for each point that faces it; shape (num_light_sources, num_points)."""
+    visible_fractions = numpy.ones((len(light_sources), points.shape[0]))
+    for light_index, light_source in enumerate(light_sources):
+        for surface in surfaces:
+            _measure_surfaces.dim_light_source(
+                points=points,
+                normals=normals,
+                offsets=offsets,
+                light_position=light_source.compute_position(),
+                distance_fn=surface.distance_fn,
+                distance_params=surface.distance_params,
+                center=surface.bounds.center,
+                radius=surface.bounds.radius,
+                sharpness=shadow_sharpness,
+                visible_fractions=visible_fractions[light_index],
+            )
     return visible_fractions
 
 
@@ -113,7 +113,8 @@ def _shade_hits(
     glow_strengths: NDArray[numpy.float64],
     openness: NDArray[numpy.float64],
     visible_fractions: NDArray[numpy.float64],
-    light_position: Vector,
+    light_positions: NDArray[numpy.float64],
+    light_colors: NDArray[numpy.float64],
     lighting_params: LightingParams,
     material_params: MaterialParams,
     mirrored_fraction: float,
@@ -169,13 +170,14 @@ def _shade_hits(
             )
             surface_color = vector_operators.multiply_vectors(surface_color, film_color)
             mirror_color = vector_operators.multiply_vectors(mirror_color, film_color)
-        light_direction, _ = _shade_surface.compute_light_direction(point, light_position)
         point_color = _shade_surface.shade_point(
             ray_direction,
+            point,
             normal,
-            light_direction,
             openness[point_index],
-            visible_fractions[point_index],
+            light_positions,
+            light_colors,
+            visible_fractions[:, point_index],
             lighting_params,
             material_params,
             surface_color,
@@ -243,7 +245,7 @@ def compute_ray_colors(
     surfaces: Sequence[Surface],
     ray_origin: FloatArray,
     ray_directions: FloatArray,
-    light_position: Vector,
+    light_sources: Sequence[LightSource],
     lighting: Lighting,
     backdrop: Backdrop,
     hit_tolerance: float,
@@ -268,9 +270,17 @@ def compute_ray_colors(
     start_distances = numpy.zeros(num_rays)
     ray_indices: NDArray[numpy.int64] = numpy.arange(num_rays)
     random_numbers = _sample_reflections.draw_random_numbers(ray_seeds, lighting.max_reflections)
+    ## with these shapes, a scene without light sources has empty tables
+    light_positions = numpy.array(
+        [_light_source.compute_position() for _light_source in light_sources],
+        dtype=numpy.float64,
+    ).reshape((-1, 3))
+    light_colors = numpy.array(
+        [numpy.multiply(_light_source.brightness, _light_source.color) for _light_source in light_sources],
+        dtype=numpy.float64,
+    ).reshape((-1, 3))
     lighting_params = LightingParams(
         ambient=lighting.ambient,
-        diffuse=lighting.diffuse,
         fog_density=lighting.fog_density,
     )
     for bounce_index in range(lighting.max_reflections + 1):
@@ -337,10 +347,11 @@ def compute_ray_colors(
                     points=points,
                     normals=normals,
                     offsets=offsets,
-                    light_position=light_position,
+                    light_sources=light_sources,
                     shadow_sharpness=lighting.shadow_sharpness,
                 ),
-                light_position=light_position,
+                light_positions=light_positions,
+                light_colors=light_colors,
                 lighting_params=lighting_params,
                 material_params=_get_material_params(surface.material),
                 mirrored_fraction=mirrored_fraction,

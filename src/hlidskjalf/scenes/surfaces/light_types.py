@@ -19,7 +19,7 @@ from hlidskjalf.vector_operators import Vector
 @dataclass(frozen=True)
 class LightSource:
     """
-    Where the light comes from; it is fixed in space, like the backdrop, so one side of the scene is lit and the other is in shadow.
+    One light, and where it shines from; it is fixed in space, like the backdrop, so one side of the scene is lit and the other is in shadow.
 
     The angles mean the same as those of `OrbitCamera`: a viewer with the same two looks straight along the light.
 
@@ -36,12 +36,28 @@ class LightSource:
 
     - `target`:
         The point it shines on, usually the middle of the scene.
+
+    - `color`:
+        Red, green, and blue, each between 0 and 1. A surface only sends back the colours that are in the light, so a red surface looks black in blue light.
+
+    - `brightness`:
+        How strongly it lights a surface that faces it, whatever the distance; it scales the highlights too. At 1, white light makes a white surface white. Lights add up, and pictures clip anything brighter.
     """
 
     azimuth: float = 0.0
     elevation: float = 1.0
     distance: float = 5.0
     target: Vector = (0.0, 0.0, 0.0)
+    color: Vector = (1.0, 1.0, 1.0)
+    brightness: float = 1.0
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if not (min(self.color) >= 0.0 and max(self.color) <= 1.0):
+            raise ValueError(f"`color` must be between 0 and 1; got {self.color}.")
+        if not self.brightness >= 0.0:
+            raise ValueError(f"`brightness` must not be negative; got {self.brightness}.")
 
     def compute_position(
         self,
@@ -57,15 +73,12 @@ class LightSource:
 @dataclass(frozen=True)
 class Lighting:
     """
-    How light behaves in the scene, whatever it falls on; a brightness of 1 is white, and pictures clip anything brighter.
+    How light behaves in the scene, whichever light source it comes from.
 
     Fields
     ---
     - `ambient`:
-        The brightness that arrives from all around.
-
-    - `diffuse`:
-        The brightness that arrives straight from the light source.
+        The brightness of the white light that arrives from all around.
 
     - `shadow_sharpness`:
         Larger values give shadows with harder edges.
@@ -78,7 +91,6 @@ class Lighting:
     """
 
     ambient: float = 0.5
-    diffuse: float = 1.0
     shadow_sharpness: float = 16.0
     fog_density: float = 0.0
     max_reflections: int = 2

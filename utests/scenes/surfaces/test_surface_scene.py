@@ -39,10 +39,13 @@ MIRROR: Material = Material(
     reflection=1.0,
 )
 PLAIN: Material = Material()
-## no light but what a surface gives off by itself
-DARKNESS: Lighting = Lighting(
-    ambient=0.0,
-    diffuse=0.0,
+## without light sources either, the only light is what a surface gives off by itself
+NO_AMBIENT: Lighting = Lighting(ambient=0.0)
+## far away, so that its light arrives from the same direction everywhere
+OVERHEAD_LIGHT: LightSource = LightSource(
+    elevation=0.5 * math.pi,
+    distance=1000.0,
+    brightness=0.8,
 )
 
 ##
@@ -172,19 +175,17 @@ def make_quartic_surface(
     )
 
 
-def compute_ground_brightness(
+def compute_ground_colors(
     surfaces: list[Surface],
     *,
-    lighting: Lighting,
+    ambient: float,
+    light_sources: list[LightSource],
 ) -> FloatArray:
-    """Look at the ground at x = 0 and x = 3, lit from straight above; shape (2,)."""
+    """Look at the ground at x = 0 and x = 3; shape (2, 3)."""
     scene = SurfaceScene(
         surfaces=surfaces,
-        light_source=LightSource(
-            elevation=0.5 * math.pi,
-            distance=1000.0,
-        ),
-        lighting=lighting,
+        light_sources=light_sources,
+        lighting=Lighting(ambient=ambient),
         hit_tolerance=1e-6,
     )
     ## from just above the ground, where nothing is in the way
@@ -193,7 +194,7 @@ def compute_ground_brightness(
             scene.compute_ray_colors(
                 ray_origin=numpy.array([x, 0.0, 0.1]),
                 ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
-            )[0, 0] for x in (0.0, 3.0)
+            )[0] for x in (0.0, 3.0)
         ],
     )
 
@@ -306,7 +307,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
         self,
     ) -> None:
         """
-        Without a material, brightness is ambient + diffuse * cos(angle to the light), since nothing blocks light around a ball.
+        Without a material, brightness is ambient + brightness of the light * cos(angle to the light), since nothing blocks light around a ball.
         """
         scene = SurfaceScene(
             surfaces=[
@@ -315,15 +316,15 @@ class TestSurfaceScene_Light(unittest.TestCase):
                     bounds=BOUNDS,
                 ),
             ],
-            light_source=LightSource(
-                azimuth=0.0,
-                elevation=0.0,
-                distance=1000.0,
-            ),
-            lighting=Lighting(
-                ambient=0.2,
-                diffuse=0.7,
-            ),
+            light_sources=[
+                LightSource(
+                    azimuth=0.0,
+                    elevation=0.0,
+                    distance=1000.0,
+                    brightness=0.7,
+                ),
+            ],
+            lighting=Lighting(ambient=0.2),
             hit_tolerance=1e-6,
         )
         cos_light_angle = math.sqrt(1.0 - (0.5 / RADIUS)**2)
@@ -333,10 +334,108 @@ class TestSurfaceScene_Light(unittest.TestCase):
             atol=2e-3,
         )
 
-    def test_light_source_must_be_outside(
+    def test_lights_add_up(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "`light_source`"):
+        """A red light shines straight on the ground, and a blue one at 60 degrees from straight on, so half as brightly."""
+        ground = make_level_surface(
+            height=0.0,
+            radius=5.0,
+        )
+        red_light = LightSource(
+            elevation=0.5 * math.pi,
+            distance=1000.0,
+            color=(1.0, 0.0, 0.0),
+            brightness=0.6,
+        )
+        blue_light = LightSource(
+            elevation=math.pi / 6.0,
+            distance=1000.0,
+            color=(0.0, 0.5, 1.0),
+        )
+        for light_sources, expected_color in [
+            ([], (0.0, 0.0, 0.0)),
+            ([red_light], (0.6, 0.0, 0.0)),
+            ([blue_light], (0.0, 0.25, 0.5)),
+            ([red_light, blue_light], (0.6, 0.25, 0.5)),
+        ]:
+            for ground_color in compute_ground_colors(
+                [ground],
+                ambient=0.0,
+                light_sources=light_sources,
+            ):
+                numpy.testing.assert_allclose(ground_color, expected_color, atol=2e-3)
+
+    def test_each_light_casts_its_own_shadow(
+        self,
+    ) -> None:
+        """A ball of radius 1 at height 3 blocks the light from straight above at x = 0, and the one at 45 degrees at x = 3."""
+        surfaces = [
+            make_level_surface(
+                height=0.0,
+                radius=5.0,
+            ),
+            make_quartic_surface(center_z=3.0),
+        ]
+        red_light = LightSource(
+            elevation=0.5 * math.pi,
+            distance=1000.0,
+            color=(1.0, 0.0, 0.0),
+        )
+        ## on the -x side
+        blue_light = LightSource(
+            azimuth=-0.5 * math.pi,
+            elevation=0.25 * math.pi,
+            distance=1000.0,
+            color=(0.0, 0.0, 1.0),
+        )
+        numpy.testing.assert_allclose(
+            compute_ground_colors(
+                surfaces,
+                ambient=0.0,
+                light_sources=[red_light, blue_light],
+            ),
+            [[0.0, 0.0, math.sqrt(0.5)], [1.0, 0.0, 0.0]],
+            atol=5e-3,
+        )
+
+    def test_light_colours_highlights(
+        self,
+    ) -> None:
+        """A black surface has nothing but highlights, which take the colour and the brightness of the light."""
+        light_color = (1.0, 0.5, 0.2)
+        white_highlight, colored_highlight = (
+            compute_colors_on_both_sides(
+                SurfaceScene(
+                    surfaces=[
+                        Surface(
+                            distance_fn=compute_ball_distance,
+                            bounds=BOUNDS,
+                            material=Material(
+                                color=(0.0, 0.0, 0.0),
+                                glossiness=0.0,
+                                specular=1.0,
+                            ),
+                        ),
+                    ],
+                    light_sources=[light_source],
+                ),
+            ) for light_source in (
+                LightSource(elevation=0.0),
+                LightSource(
+                    elevation=0.0,
+                    color=light_color,
+                    brightness=2.0,
+                ),
+            )
+        )
+        self.assertGreater(float(numpy.min(white_highlight)), 0.01)
+        numpy.testing.assert_allclose(colored_highlight, white_highlight * numpy.multiply(2.0, light_color))
+
+    def test_light_sources_must_be_outside(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "light source 1 is"):
             SurfaceScene(
                 surfaces=[
                     Surface(
@@ -347,6 +446,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
                         ),
                     ),
                 ],
+                light_sources=[LightSource(distance=20.0), LightSource(distance=5.0)],
             )
 
 
@@ -381,7 +481,8 @@ class TestSurfaceScene_Functions(unittest.TestCase):
                         ),
                     ),
                 ],
-                lighting=DARKNESS,
+                light_sources=[],
+                lighting=NO_AMBIENT,
                 backdrop=WHITE_BACKDROP,
             )
             ray_colors = scene.compute_ray_colors(
@@ -404,10 +505,8 @@ class TestSurfaceScene_Functions(unittest.TestCase):
                     color_params=(side_colors,),
                 ),
             ],
-            lighting=Lighting(
-                ambient=1.0,
-                diffuse=0.0,
-            ),
+            light_sources=[],
+            lighting=Lighting(ambient=1.0),
         )
         numpy.testing.assert_allclose(
             compute_colors_on_both_sides(scene),
@@ -429,7 +528,8 @@ class TestSurfaceScene_Functions(unittest.TestCase):
                     glow_params=(0.5,),
                 ),
             ],
-            lighting=DARKNESS,
+            light_sources=[],
+            lighting=NO_AMBIENT,
         )
         numpy.testing.assert_allclose(
             compute_colors_on_both_sides(scene),
@@ -455,8 +555,8 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
         for surfaces in ([near_surface, far_surface], [far_surface, near_surface]):
             scene = SurfaceScene(
                 surfaces=surfaces,
-                light_source=LightSource(distance=50.0),
-                lighting=DARKNESS,
+                light_sources=[],
+                lighting=NO_AMBIENT,
                 backdrop=WHITE_BACKDROP,
             )
             for x, expected_color in [
@@ -478,21 +578,18 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
             height=0.0,
             radius=5.0,
         )
-        light_only = Lighting(
-            ambient=0.0,
-            diffuse=0.8,
-        )
         for surfaces, expected_brightness in [
             ([ground], (0.8, 0.8)),
             ([ground, make_quartic_surface(center_z=20.0)], (0.0, 0.8)),
             ([ground, make_level_surface(height=20.0, radius=1.0)], (0.0, 0.8)),
         ]:
             numpy.testing.assert_allclose(
-                compute_ground_brightness(
+                compute_ground_colors(
                     surfaces,
-                    lighting=light_only,
+                    ambient=0.0,
+                    light_sources=[OVERHEAD_LIGHT],
                 ),
-                expected_brightness,
+                numpy.multiply.outer(expected_brightness, (1.0, 1.0, 1.0)),
                 atol=1e-4,
             )
 
@@ -508,16 +605,13 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
             height=0.0,
             radius=5.0,
         )
-        ambient_only = Lighting(
-            ambient=1.0,
-            diffuse=0.0,
-        )
-        blocked_brightness, open_brightness = compute_ground_brightness(
+        blocked_color, open_color = compute_ground_colors(
             [ground, make_quartic_surface(center_z=2.0)],
-            lighting=ambient_only,
+            ambient=1.0,
+            light_sources=[],
         )
-        self.assertLess(blocked_brightness, 0.21)
-        self.assertGreater(open_brightness, 0.8)
+        self.assertLess(blocked_color[0], 0.21)
+        self.assertGreater(open_color[0], 0.8)
 
     def test_surfaces_reflect_each_other(
         self,
@@ -540,8 +634,8 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
         ]:
             scene = SurfaceScene(
                 surfaces=surfaces,
-                light_source=LightSource(distance=50.0),
-                lighting=DARKNESS,
+                light_sources=[],
+                lighting=NO_AMBIENT,
                 backdrop=WHITE_BACKDROP,
             )
             ## it reaches the mirror at x = -4, and the ball is as high above the origin

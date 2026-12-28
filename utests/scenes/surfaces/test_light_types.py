@@ -56,6 +56,14 @@ class TestLightSource(unittest.TestCase):
             (1.0, -2.0, 3.0),
         )
 
+    def test_rejects_impossible_light(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "`color`"):
+            light_types.LightSource(color=(1.0, 1.2, 0.0))
+        with self.assertRaisesRegex(ValueError, "`brightness`"):
+            light_types.LightSource(brightness=-0.1)
+
 
 ##
 ## === ENTRY POINT

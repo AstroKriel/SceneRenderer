@@ -30,20 +30,21 @@ BLACK_BACKDROP: Backdrop = create_solid_backdrop((0.0, 0.0, 0.0))
 ##
 
 
-def _ensure_light_source_is_outside(
+def _ensure_light_sources_are_outside(
     *,
-    light_source: LightSource,
+    light_sources: Sequence[LightSource],
     surfaces: Sequence[Surface],
 ) -> None:
-    light_position = light_source.compute_position()
-    for surface_index, surface in enumerate(surfaces):
-        center_distance = math.dist(light_position, surface.bounds.center)
-        if not center_distance > surface.bounds.radius:
-            raise ValueError(
-                f"`light_source` must be outside the `bounds` of every surface; it is {center_distance} from the centre"
-                f" of the bounds of surface {surface_index}, which have a radius of {surface.bounds.radius}. Pass a"
-                f" `LightSource` with a larger `distance`.",
-            )
+    for light_index, light_source in enumerate(light_sources):
+        light_position = light_source.compute_position()
+        for surface_index, surface in enumerate(surfaces):
+            center_distance = math.dist(light_position, surface.bounds.center)
+            if not center_distance > surface.bounds.radius:
+                raise ValueError(
+                    f"`light_sources` must be outside the `bounds` of every surface; light source {light_index} is"
+                    f" {center_distance} from the centre of the bounds of surface {surface_index}, which have a radius"
+                    f" of {surface.bounds.radius}. Give it a larger `distance`.",
+                )
 
 
 ##
@@ -54,7 +55,7 @@ def _ensure_light_source_is_outside(
 @dataclass(frozen=True)
 class SurfaceScene:
     """
-    One or more surfaces, lit by one light source in front of a backdrop; they shadow and reflect each other.
+    One or more surfaces, lit by any number of light sources in front of a backdrop; they shadow and reflect each other.
 
     The backdrop is seen behind the surfaces and in their reflections, but does not light them: ambient light is set in `lighting`.
 
@@ -62,6 +63,9 @@ class SurfaceScene:
     ---
     - `surfaces`:
         At least one; their order makes no difference, and they may touch or overlap.
+
+    - `light_sources`:
+        One white light if left out. Each adds a check for shadows at every point, so pictures take longer with more of them. Without any, only ambient light and glows are left.
 
     - `hit_tolerance`:
         How close a ray must get to count as a hit, as a fraction of the distance it has travelled.
@@ -71,7 +75,7 @@ class SurfaceScene:
     """
 
     surfaces: Sequence[Surface]
-    light_source: LightSource = LightSource()
+    light_sources: Sequence[LightSource] = (LightSource(),)
     lighting: Lighting = Lighting()
     backdrop: Backdrop = BLACK_BACKDROP
     hit_tolerance: float = 5e-4
@@ -80,14 +84,15 @@ class SurfaceScene:
     def __post_init__(
         self,
     ) -> None:
-        ## a copy that cannot change, so that the checks below stay true
+        ## copies that cannot change, so that the checks below stay true
         object.__setattr__(self, "surfaces", tuple(self.surfaces))
+        object.__setattr__(self, "light_sources", tuple(self.light_sources))
         if len(self.surfaces) == 0:
             raise ValueError("`surfaces` must hold at least one surface.")
         if not self.hit_tolerance > 0.0:
             raise ValueError(f"`hit_tolerance` must be positive; got {self.hit_tolerance}.")
-        _ensure_light_source_is_outside(
-            light_source=self.light_source,
+        _ensure_light_sources_are_outside(
+            light_sources=self.light_sources,
             surfaces=self.surfaces,
         )
 
@@ -102,7 +107,7 @@ class SurfaceScene:
             surfaces=self.surfaces,
             ray_origin=ray_origin,
             ray_directions=ray_directions,
-            light_position=self.light_source.compute_position(),
+            light_sources=self.light_sources,
             lighting=self.lighting,
             backdrop=self.backdrop,
             hit_tolerance=self.hit_tolerance,
