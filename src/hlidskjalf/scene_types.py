@@ -126,8 +126,14 @@ class OrbitCamera:
             min_value=-0.5 * math.pi,
             max_value=0.5 * math.pi,
         )
-        if not 0.0 < self.field_of_view < math.pi:
-            raise ValueError(f"`field_of_view` must be between 0 and pi; got {self.field_of_view}.")
+        validate_types.ensure_in_bounds(
+            param=self.field_of_view,
+            param_name="field_of_view",
+            min_value=0.0,
+            max_value=math.pi,
+            include_min=False,
+            include_max=False,
+        )
 
 
 class Scene(Protocol):

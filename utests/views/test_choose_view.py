@@ -83,6 +83,7 @@ class TestShowScene(unittest.TestCase):
     ) -> None:
         self.assertIs(choose_view.resolve_view("orbit"), Views.ORBIT)
         self.assertIs(choose_view.resolve_view(Views.ORBIT), Views.ORBIT)
+        self.assertIs(choose_view.resolve_view("Orbit"), Views.ORBIT)
         with self.assertRaisesRegex(ValueError, "snapshot.*got `movie`"):
             choose_view.resolve_view("movie")
 
