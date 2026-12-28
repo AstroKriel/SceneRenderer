@@ -19,12 +19,12 @@ from matplotlib import image as mpl_image
 from PIL import Image
 
 ## local
+from hlidskjalf.scene_types import FloatArray, OrbitCamera
 from hlidskjalf.views import (
     camera_info,
     choose_view,
     move_camera,
 )
-from hlidskjalf.scene_types import FloatArray, OrbitCamera
 from hlidskjalf.views.choose_view import Views
 
 ##

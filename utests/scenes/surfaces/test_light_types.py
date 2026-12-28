@@ -13,7 +13,7 @@ import numpy
 ## local
 from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import OrbitCamera
-from hlidskjalf.surfaces import light_types
+from hlidskjalf.scenes.surfaces import light_types
 
 ##
 ## === TEST SUITE
@@ -50,8 +50,9 @@ class TestLightSource(unittest.TestCase):
         self,
     ) -> None:
         light_source = light_types.LightSource()
+        shifted_light_source = light_types.LightSource(target=(1.0, -2.0, 3.0))
         numpy.testing.assert_allclose(
-            numpy.subtract(light_source.compute_position((1.0, -2.0, 3.0)), light_source.compute_position()),
+            numpy.subtract(shifted_light_source.compute_position(), light_source.compute_position()),
             (1.0, -2.0, 3.0),
         )
 

@@ -14,7 +14,7 @@ import numpy
 ## local
 from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
-from hlidskjalf.volumes import volume_scene
+from hlidskjalf.scenes.volumes import volume_scene
 
 ##
 ## === EXACT SOLUTION

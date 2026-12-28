@@ -17,8 +17,8 @@ from numpy.typing import NDArray
 from hlidskjalf import compute_intersections
 from hlidskjalf.backdrop import Backdrop, create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
-from hlidskjalf.volumes import _march_volumes
-from hlidskjalf.volumes.wireframe import Wireframe, compute_wireframe_distances
+from hlidskjalf.scenes.volumes import _march_volumes
+from hlidskjalf.scenes.volumes.wireframe import Wireframe, compute_wireframe_distances
 
 ##
 ## === GLOBAL PARAMS

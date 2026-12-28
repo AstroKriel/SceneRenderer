@@ -32,23 +32,25 @@ class LightSource:
         Angle above the horizontal plane, in radians.
 
     - `distance`:
-        How far it is from the centre of the surface's bounding ball; it must be outside that ball.
+        How far it is from `target`; it must be outside the bounds of every surface.
+
+    - `target`:
+        The point it shines on, usually the middle of the scene.
     """
 
     azimuth: float = 0.0
     elevation: float = 1.0
     distance: float = 5.0
+    target: Vector = (0.0, 0.0, 0.0)
 
     def compute_position(
         self,
-        target: Vector = (0.0, 0.0, 0.0),
     ) -> Vector:
-        """Compute where it is, when `target` is the point it shines on."""
         horizontal_distance = self.distance * math.cos(self.elevation)
         return (
-            target[0] + horizontal_distance * math.sin(self.azimuth),
-            target[1] - horizontal_distance * math.cos(self.azimuth),
-            target[2] + self.distance * math.sin(self.elevation),
+            self.target[0] + horizontal_distance * math.sin(self.azimuth),
+            self.target[1] - horizontal_distance * math.cos(self.azimuth),
+            self.target[2] + self.distance * math.sin(self.elevation),
         )
 
 

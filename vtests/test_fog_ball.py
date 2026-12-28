@@ -14,7 +14,7 @@ import numpy
 ## local
 from hlidskjalf import compute_intersections
 from hlidskjalf.scene_types import Ball, FloatArray
-from hlidskjalf.volumes import compute_transmittance
+from hlidskjalf.scenes.volumes import compute_transmittance
 
 ##
 ## === EXACT SOLUTION

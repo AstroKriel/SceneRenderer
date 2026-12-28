@@ -11,8 +11,8 @@ import unittest
 import numpy
 
 ## local
-from hlidskjalf.surfaces import _compute_film_colors
-from hlidskjalf.surfaces._compute_film_colors import REFRACTIVE_INDEX, WAVELENGTHS
+from hlidskjalf.scenes.surfaces import _compute_film_colors
+from hlidskjalf.scenes.surfaces._compute_film_colors import REFRACTIVE_INDEX, WAVELENGTHS
 
 ##
 ## === TEST SUITE

@@ -14,7 +14,7 @@ import numpy
 ## local
 from hlidskjalf import vector_operators
 from hlidskjalf.scene_types import FloatArray
-from hlidskjalf.surfaces import _sample_reflections
+from hlidskjalf.scenes.surfaces import _sample_reflections
 from hlidskjalf.vector_operators import Vector
 
 ##
@@ -35,10 +35,14 @@ def sample_directions(
     exponent: float,
 ) -> FloatArray:
     """Reflect one ray many times off a level surface; shape (NUM_SAMPLES, 3)."""
+    random_numbers = _sample_reflections.draw_random_numbers(
+        ray_seeds=numpy.arange(NUM_SAMPLES),
+        num_reflections=1,
+    )
     return numpy.array(
         [
-            _sample_reflections.sample_reflected_direction(ray_direction, UP, exponent)
-            for _ in range(NUM_SAMPLES)
+            _sample_reflections.sample_reflected_direction(ray_direction, UP, exponent, (_pair[0], _pair[1]))
+            for _pair in random_numbers[:, 0]
         ],
     )
 
@@ -48,6 +52,20 @@ def sample_directions(
 ##
 
 
+class TestRandomNumbers(unittest.TestCase):
+
+    def test_every_reflection_gets_its_own(
+        self,
+    ) -> None:
+        random_numbers = _sample_reflections.draw_random_numbers(
+            ray_seeds=numpy.arange(100),
+            num_reflections=3,
+        )
+        self.assertEqual(random_numbers.shape, (100, 3, 2))
+        self.assertEqual(numpy.unique(random_numbers).size, random_numbers.size)
+        self.assertTrue(numpy.all((random_numbers >= 0.0) & (random_numbers < 1.0)))
+
+
 class TestReflectedDirection(unittest.TestCase):
 
     def test_infinite_exponent_is_a_mirror(
@@ -55,7 +73,7 @@ class TestReflectedDirection(unittest.TestCase):
     ) -> None:
         ray_direction = (0.6, 0.0, -0.8)
         self.assertEqual(
-            _sample_reflections.sample_reflected_direction(ray_direction, UP, math.inf),
+            _sample_reflections.sample_reflected_direction(ray_direction, UP, math.inf, (0.5, 0.5)),
             vector_operators.mirror_direction(ray_direction, UP),
         )
 

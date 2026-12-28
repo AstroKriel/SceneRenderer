@@ -13,8 +13,8 @@ import numpy
 ## local
 from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
-from hlidskjalf.volumes import interpolate_grids
-from hlidskjalf.volumes.volume_scene import TransferTable, VolumeScene
+from hlidskjalf.scenes.volumes import interpolate_grids
+from hlidskjalf.scenes.volumes.volume_scene import TransferTable, VolumeScene
 
 ##
 ## === HELPERS
