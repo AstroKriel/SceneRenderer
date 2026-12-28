@@ -14,7 +14,7 @@ from typing import TypeAlias
 import numpy
 
 ## local
-from hlidskjalf import create_camera_rays, move_camera
+from hlidskjalf import camera_info, create_camera_rays, move_camera
 from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
 
 ## pygame prints a greeting when it is imported, unless this is set first
@@ -58,6 +58,8 @@ class SceneViewer:
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until there is one ray per pixel. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
+    With `show_camera_info`, the view is written in the top right corner, and follows the mouse.
+
     For a scene that changes with time, `update_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
 
@@ -69,6 +71,7 @@ class SceneViewer:
         num_passes: int = 1,
         display_fn: DisplayFn | None = None,
         update_fn: UpdateFn | None = None,
+        show_camera_info: bool = False,
         title: str = "hlidskjalf",
     ) -> None:
         if num_passes < 1:
@@ -78,6 +81,7 @@ class SceneViewer:
         self.num_passes: int = num_passes
         self.display_fn: DisplayFn | None = display_fn
         self.update_fn: UpdateFn | None = update_fn
+        self.show_camera_info: bool = show_camera_info
         self.title: str = title
         self.is_open: bool = True
         self.seconds_per_ray: float = 1e-6
@@ -222,6 +226,21 @@ class SceneViewer:
         self.num_averaged += 1
         return self.summed_picture / self.num_averaged
 
+    def _add_camera_info(
+        self,
+        window: pygame.Surface,
+    ) -> None:
+        panel = camera_info.draw_camera_panel(self.camera)
+        num_rows, num_cols, _ = panel.shape
+        window.blit(
+            pygame.image.frombuffer(
+                panel.tobytes(),
+                (num_cols, num_rows),
+                "RGBA",
+            ),
+            (window.get_width() - num_cols, 0),
+        )
+
     def _show_picture(
         self,
         *,
@@ -239,6 +258,9 @@ class SceneViewer:
             ),
         )
         pygame.transform.smoothscale(surface, window.get_size(), window)
+        ## added after scaling, so that the text stays sharp while the picture is coarse
+        if self.show_camera_info:
+            self._add_camera_info(window)
         pygame.display.flip()
 
     def run(

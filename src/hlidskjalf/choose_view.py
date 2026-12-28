@@ -1,0 +1,167 @@
+## { MODULE
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+from enum import Enum
+from pathlib import Path
+
+## local
+from hlidskjalf import camera_info, move_camera, render_pictures
+from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
+
+##
+## === DATA TYPES
+##
+
+
+class Views(str, Enum):
+    """Ways to look at a scene: one saved picture, a window to move around in, or a saved animation that goes around once."""
+
+    SNAPSHOT = "snapshot"
+    INTERACTIVE = "interactive"
+    ORBIT = "orbit"
+
+
+def resolve_view(
+    view: str | Views,
+) -> Views:
+    """Resolve `view` (a `Views` member or its value) to a `Views` member."""
+    valid_values = [_view.value for _view in Views]
+    if view not in valid_values:
+        raise ValueError(f"`view` must be one of {valid_values}; got `{view}`.")
+    return Views(view)
+
+
+##
+## === VIEWS
+##
+
+
+def _render_finished_picture(
+    *,
+    scene: Scene,
+    camera: OrbitCamera,
+    num_passes: int,
+    display_fn: DisplayFn | None,
+    show_camera_info: bool,
+) -> FloatArray:
+    picture = render_pictures.render_picture(
+        scene,
+        camera=camera,
+        num_passes=num_passes,
+    )
+    if display_fn is not None:
+        picture = display_fn(picture)
+    if show_camera_info:
+        picture = camera_info.add_camera_info(
+            picture,
+            camera=camera,
+        )
+    return picture
+
+
+def _explore_scene(
+    *,
+    scene: Scene,
+    camera: OrbitCamera,
+    title: str,
+    num_passes: int,
+    display_fn: DisplayFn | None,
+    show_camera_info: bool,
+) -> OrbitCamera:
+    ## imported here, because the other views should work without `pygame`
+    from hlidskjalf import view_scenes
+    viewer = view_scenes.SceneViewer(
+        scene,
+        camera=camera,
+        num_passes=num_passes,
+        display_fn=display_fn,
+        show_camera_info=show_camera_info,
+        title=title,
+    )
+    viewer.run()
+    return viewer.camera
+
+
+def show_scene(
+    scene: Scene,
+    *,
+    camera: OrbitCamera,
+    view: str | Views,
+    output_dir: Path,
+    scene_name: str,
+    num_passes: int = 1,
+    display_fn: DisplayFn | None = None,
+    show_camera_info: bool = False,
+    num_orbit_frames: int = 36,
+    orbit_seconds: float = 4.8,
+) -> OrbitCamera:
+    """
+    Show the scene in the chosen way, and return the camera as it was left: where the window closed, or else `camera`.
+
+    Parameters
+    ---
+    - `view`:
+        A `Views` member or its value; see `Views` for the options.
+
+    - `output_dir`:
+        Where a snapshot is saved as `<scene_name>.png`, and an orbit as `<scene_name>_orbit.gif`; the window saves nothing.
+
+    - `scene_name`:
+        Also the title of the window.
+
+    - `show_camera_info`:
+        Write the view in the top right corner; in the window, it follows the mouse.
+
+    - `num_orbit_frames`, `orbit_seconds`:
+        Only used by an orbit, which starts at the azimuth of `camera`.
+    """
+    resolved_view = resolve_view(view)
+    if resolved_view is Views.SNAPSHOT:
+        render_pictures.save_picture(
+            _render_finished_picture(
+                scene=scene,
+                camera=camera,
+                num_passes=num_passes,
+                display_fn=display_fn,
+                show_camera_info=show_camera_info,
+            ),
+            file_path=output_dir / f"{scene_name}.png",
+        )
+        return camera
+    elif resolved_view is Views.INTERACTIVE:
+        return _explore_scene(
+            scene=scene,
+            camera=camera,
+            title=scene_name,
+            num_passes=num_passes,
+            display_fn=display_fn,
+            show_camera_info=show_camera_info,
+        )
+    elif resolved_view is Views.ORBIT:
+        orbit_cameras = move_camera.create_orbit_cameras(
+            camera,
+            num_frames=num_orbit_frames,
+        )
+        render_pictures.save_animation(
+            (
+                _render_finished_picture(
+                    scene=scene,
+                    camera=_camera,
+                    num_passes=num_passes,
+                    display_fn=display_fn,
+                    show_camera_info=show_camera_info,
+                ) for _camera in orbit_cameras
+            ),
+            file_path=output_dir / f"{scene_name}_orbit.gif",
+            num_seconds=orbit_seconds,
+        )
+        return camera
+    else:
+        raise ValueError(f"nothing is wired up for the `{resolved_view.value}` view.")
+
+
+## } MODULE

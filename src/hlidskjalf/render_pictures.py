@@ -5,11 +5,13 @@
 ##
 
 ## stdlib
+from collections.abc import Iterable
 from pathlib import Path
 
 ## third-party
 import matplotlib.image as mpl_image
 import numpy
+from PIL import Image
 
 ## local
 from hlidskjalf import create_camera_rays
@@ -56,6 +58,34 @@ def save_picture(
         exist_ok=True,
     )
     mpl_image.imsave(file_path, numpy.clip(picture, 0.0, 1.0))
+
+
+def save_animation(
+    pictures: Iterable[FloatArray],
+    *,
+    file_path: Path,
+    num_seconds: float,
+) -> None:
+    """Save pictures as a GIF that takes `num_seconds` to play and then repeats; colours outside 0 to 1 are clipped."""
+    if file_path.suffix != ".gif":
+        raise ValueError(f"`file_path` must end in `.gif`; got `{file_path.name}`.")
+    frames = [
+        Image.fromarray(numpy.round(255.0 * numpy.clip(_picture, 0.0, 1.0)).astype(numpy.uint8))
+        for _picture in pictures
+    ]
+    if len(frames) == 0:
+        raise ValueError("`pictures` must hold at least one picture.")
+    file_path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+    frames[0].save(
+        file_path,
+        save_all=True,
+        append_images=frames[1:],
+        duration=1000.0 * num_seconds / len(frames),
+        loop=0,  # forever
+    )
 
 
 ## } MODULE

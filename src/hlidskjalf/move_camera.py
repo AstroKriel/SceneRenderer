@@ -81,6 +81,22 @@ def zoom_camera(
     )
 
 
+def create_orbit_cameras(
+    camera: OrbitCamera,
+    *,
+    num_frames: int,
+) -> list[OrbitCamera]:
+    """Spread cameras evenly over one full circle around the target, starting from the given one."""
+    if num_frames < 1:
+        raise ValueError(f"`num_frames` must be at least 1; got {num_frames}.")
+    return [
+        dataclasses.replace(
+            camera,
+            azimuth=camera.azimuth + 2.0 * math.pi * _frame_index / num_frames,
+        ) for _frame_index in range(num_frames)
+    ]
+
+
 def coarsen_camera(
     camera: OrbitCamera,
     *,

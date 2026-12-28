@@ -1,8 +1,8 @@
 ## { SCRIPT
 """
-Explore a cube of synthetic turbulence in a window, or save a picture of it.
+Look at a cube of synthetic turbulence: explore it in a window, save a picture of it, or save an animation that goes around it.
 
-Run it with `uv run demos/demo_turbulent_cube.py`. With `INTERACTIVE` on, it opens a window, and prints the view when the window closes. Paste that into `CAMERA`, and turn `INTERACTIVE` off to save a picture of the view next to this script. To make the picture in `gallery/`, set `SAVE_TO_GALLERY` too.
+Run it with `uv run demos/demo_turbulent_cube.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `CAMERA` to save it as a snapshot or an orbit, next to this script. To make the picture in `gallery/`, choose the snapshot and set `SAVE_TO_GALLERY`.
 """
 
 ##
@@ -10,7 +10,6 @@ Run it with `uv run demos/demo_turbulent_cube.py`. With `INTERACTIVE` on, it ope
 ##
 
 ## stdlib
-import dataclasses
 from pathlib import Path
 
 ## third-party
@@ -22,8 +21,9 @@ import numpy
 from huginn import manage_log
 
 ## local
-from hlidskjalf import render_pictures, volume_scene
+from hlidskjalf import camera_info, choose_view, volume_scene
 from hlidskjalf.backdrop import create_solid_backdrop
+from hlidskjalf.choose_view import Views
 from hlidskjalf.scene_types import Box, FloatArray, OrbitCamera
 from hlidskjalf.wireframe import Wireframe
 
@@ -31,12 +31,14 @@ from hlidskjalf.wireframe import Wireframe
 ## === GLOBAL PARAMS
 ##
 
-## `True` opens a window; `False` saves a picture
-INTERACTIVE: bool = True
-## a larger picture, for the gallery; only used when `INTERACTIVE` is `False`
+## a window to explore, one picture, or an animation; see `Views`
+VIEW: Views = Views.INTERACTIVE
+## write the view in the top right corner
+SHOW_CAMERA_INFO: bool = False
+## a larger, smoother version, for the gallery
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-NUM_PIXELS_X: int = 900 if SAVE_TO_GALLERY else 300
+NUM_PIXELS_X: int = 900 if SAVE_TO_GALLERY else 750
 NUM_PASSES: int = 8 if SAVE_TO_GALLERY else 2
 CAMERA: OrbitCamera = OrbitCamera(
     target=(0.0, 0.0, 0.0),
@@ -109,79 +111,38 @@ def make_turbulent_scene() -> volume_scene.VolumeScene:
 
 
 ##
-## === EXPLORE OR SAVE
+## === PROGRAM MAIN
 ##
 
 
 def print_view(
     camera: OrbitCamera,
 ) -> None:
-    """Print the parts of the camera that the mouse changes, as they are written in `CAMERA`."""
-    target_x, target_y, target_z = camera.target
-    manage_log.log_note("to save this view, paste these lines into `CAMERA`, and set `INTERACTIVE` to `False`:")
-    manage_log.log_return(
-        f"    target=({target_x:.3f}, {target_y:.3f}, {target_z:.3f}),\n"
-        f"    distance={camera.distance:.3f},\n"
-        f"    azimuth={camera.azimuth:.3f},\n"
-        f"    elevation={camera.elevation:.3f},",
-    )
-
-
-def explore_scene(
-    scene: volume_scene.VolumeScene,
-) -> None:
-    ## imported here, because saving a picture should not need `pygame`
-    from hlidskjalf import view_scenes
-    manage_log.log_task("opening a cube of synthetic turbulence; press escape to stop")
-    viewer = view_scenes.SceneViewer(
-        scene,
-        ## the same shape as the saved picture, so that both frame the cube alike
-        camera=dataclasses.replace(
-            CAMERA,
-            num_pixels_x=750,
-            num_pixels_z=700,
-        ),
-        title="turbulent cube",
-    )
-    viewer.run()
-    manage_log.log_outcome(
-        "closed the window",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
-    print_view(viewer.camera)
-
-
-def save_scene(
-    scene: volume_scene.VolumeScene,
-) -> None:
-    manage_log.log_task("rendering a cube of synthetic turbulence")
-    picture_path = OUTPUT_DIR / "turbulent_cube.png"
-    render_pictures.save_picture(
-        render_pictures.render_picture(
-            scene,
-            camera=CAMERA,
-            num_passes=NUM_PASSES,
-        ),
-        file_path=picture_path,
-    )
-    manage_log.log_outcome(
-        f"saved {picture_path}",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
-
-
-##
-## === PROGRAM MAIN
-##
+    """Print the view as it is written in `CAMERA`."""
+    manage_log.log_note("to save this view, paste these lines into `CAMERA`, and change `VIEW`:")
+    for name, value in camera_info.format_camera(camera).items():
+        manage_log.log_return(f"    {name}={value},")
 
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    scene = make_turbulent_scene()
-    if INTERACTIVE:
-        explore_scene(scene)
+    manage_log.log_task(f"showing a cube of synthetic turbulence; view: {VIEW.value}")
+    last_camera = choose_view.show_scene(
+        make_turbulent_scene(),
+        camera=CAMERA,
+        view=VIEW,
+        output_dir=OUTPUT_DIR,
+        scene_name="turbulent_cube",
+        num_passes=NUM_PASSES,
+        show_camera_info=SHOW_CAMERA_INFO,
+    )
+    if VIEW is Views.INTERACTIVE:
+        print_view(last_camera)
     else:
-        save_scene(scene)
+        manage_log.log_outcome(
+            f"saved the {VIEW.value} in {OUTPUT_DIR}",
+            status=manage_log.OutcomeStatus.SUCCESS,
+        )
 
 
 ##
