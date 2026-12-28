@@ -9,7 +9,12 @@ from enum import Enum
 from pathlib import Path
 
 ## local
-from hlidskjalf.scene_types import DisplayFn, FloatArray, OrbitCamera, Scene
+from hlidskjalf.scene_types import (
+    DisplayFn,
+    FloatArray,
+    OrbitCamera,
+    Scene,
+)
 from hlidskjalf.views import (
     camera_info,
     move_camera,

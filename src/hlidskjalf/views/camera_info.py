@@ -11,7 +11,11 @@ import math
 import numpy
 from matplotlib import font_manager
 from numpy.typing import NDArray
-from PIL import Image, ImageDraw, ImageFont
+from PIL import (
+    Image,
+    ImageDraw,
+    ImageFont,
+)
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitCamera

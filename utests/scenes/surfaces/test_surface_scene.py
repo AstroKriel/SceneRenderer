@@ -14,8 +14,16 @@ import numpy
 
 ## local
 from hlidskjalf import create_camera_rays
-from hlidskjalf.backdrop import Backdrop, BackdropNoise, create_solid_backdrop
-from hlidskjalf.scene_types import Ball, FloatArray, OrbitCamera
+from hlidskjalf.backdrop import (
+    Backdrop,
+    BackdropNoise,
+    create_solid_backdrop,
+)
+from hlidskjalf.scene_types import (
+    Ball,
+    FloatArray,
+    OrbitCamera,
+)
 from hlidskjalf.scenes.surfaces.light_types import Lighting, LightSource
 from hlidskjalf.scenes.surfaces.material_types import Material
 from hlidskjalf.scenes.surfaces.surface_scene import SurfaceScene
