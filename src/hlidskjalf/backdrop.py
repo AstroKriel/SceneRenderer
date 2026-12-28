@@ -122,20 +122,28 @@ class Backdrop:
     ) -> BackdropParams:
         """The same backdrop, in the form that `compute_backdrop_color` takes."""
         wave_vectors, wave_phases = _generate_waves(self.noise)
+        if self.ground_color is None:
+            ground_color = self.horizon_color
+        else:
+            ground_color = self.ground_color
+        if self.noise is None:
+            wave_amplitude = 0.0
+        else:
+            ## the average of cos^2 is a half, so this makes the standard deviation equal to `strength`
+            wave_amplitude = self.noise.strength * math.sqrt(2.0 / NUM_WAVES)
         return BackdropParams(
             colors=numpy.array(
                 [
                     self.zenith_color,
                     self.horizon_color,
-                    self.horizon_color if self.ground_color is None else self.ground_color,
+                    ground_color,
                 ],
                 dtype=numpy.float64,
             ),
             falloff=self.falloff,
             wave_vectors=wave_vectors,
             wave_phases=wave_phases,
-            ## the average of cos^2 is a half, so this makes the standard deviation equal to `strength`
-            wave_amplitude=0.0 if self.noise is None else self.noise.strength * math.sqrt(2.0 / NUM_WAVES),
+            wave_amplitude=wave_amplitude,
         )
 
     def compute_colors(
