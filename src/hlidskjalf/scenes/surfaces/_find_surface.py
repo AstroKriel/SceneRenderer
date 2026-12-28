@@ -21,7 +21,7 @@ from hlidskjalf.vector_operators import Vector
 ##
 
 ## takes x, y, z and any further parameters, and returns the signed distance to the surface, negative inside; compiled with `numba`
-DistanceFn: TypeAlias = Callable[..., float]
+SignedDistanceFn: TypeAlias = Callable[..., float]
 
 ##
 ## === GLOBAL PARAMS
@@ -71,8 +71,8 @@ def find_surface(
     ray_direction: Vector,
     enter_distance: float,
     exit_distance: float,
-    distance_fn: DistanceFn,
-    distance_params: tuple[Any, ...],
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
     hit_tolerance: float,
 ) -> float:
     """
@@ -85,7 +85,7 @@ def find_surface(
         if distance >= exit_distance:
             break
         point = vector_operators.move_point(ray_origin, ray_direction, distance)
-        gap = distance_fn(point[0], point[1], point[2], *distance_params)
+        gap = signed_distance_fn(point[0], point[1], point[2], *signed_distance_params)
         if gap < hit_tolerance * distance:
             return distance
         distance += gap
@@ -95,15 +95,24 @@ def find_surface(
 @numba.njit(error_model="numpy")
 def estimate_normal(
     point: Vector,
-    distance_fn: DistanceFn,
-    distance_params: tuple[Any, ...],
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
     offset: float,
 ) -> Vector:
     """Estimate which way the surface faces, from how the distance changes on either side of the point."""
     x, y, z = point
-    slope_x = distance_fn(x + offset, y, z, *distance_params) - distance_fn(x - offset, y, z, *distance_params)
-    slope_y = distance_fn(x, y + offset, z, *distance_params) - distance_fn(x, y - offset, z, *distance_params)
-    slope_z = distance_fn(x, y, z + offset, *distance_params) - distance_fn(x, y, z - offset, *distance_params)
+    slope_x = (
+        signed_distance_fn(x + offset, y, z, *signed_distance_params) -
+        signed_distance_fn(x - offset, y, z, *signed_distance_params)
+    )
+    slope_y = (
+        signed_distance_fn(x, y + offset, z, *signed_distance_params) -
+        signed_distance_fn(x, y - offset, z, *signed_distance_params)
+    )
+    slope_z = (
+        signed_distance_fn(x, y, z + offset, *signed_distance_params) -
+        signed_distance_fn(x, y, z - offset, *signed_distance_params)
+    )
     slope_magn = numpy.sqrt(slope_x**2 + slope_y**2 + slope_z**2)
     if slope_magn == 0.0:
         return (0.0, 0.0, 1.0)

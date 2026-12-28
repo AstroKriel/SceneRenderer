@@ -75,7 +75,7 @@ def compute_distance(
 SCENE: SurfaceScene = SurfaceScene(
     surfaces=[
         Surface(
-            distance_fn=compute_distance,
+            signed_distance_fn=compute_distance,
             bounds=Ball(
                 center=(0.0, 0.0, 0.0),
                 radius=1.1,
