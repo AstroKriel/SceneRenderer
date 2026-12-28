@@ -10,6 +10,7 @@ from typing import NamedTuple
 ## third-party
 import numba
 import numpy
+from numpy.typing import NDArray
 
 ## local
 from hlidskjalf import vector_operators
@@ -24,7 +25,6 @@ class LightingParams(NamedTuple):
     """The fields of `light_types.Lighting` that shading needs, in a form that compiled loops can read."""
 
     ambient: float
-    diffuse: float
     fog_density: float
 
 
@@ -69,36 +69,67 @@ def compute_light_direction(
 @numba.njit(error_model="numpy")
 def shade_point(
     ray_direction: Vector,
+    point: Vector,
     normal: Vector,
-    light_direction: Vector,
     openness: float,
-    visible_fraction: float,
+    light_positions: NDArray[numpy.float64],
+    light_colors: NDArray[numpy.float64],
+    visible_fractions: NDArray[numpy.float64],
     lighting_params: LightingParams,
     material_params: MaterialParams,
     surface_color: Vector,
     mirror_color: Vector,
 ) -> Vector:
     """
-    Compute how a point on the surface looks; `surface_color` tints the ambient and diffuse light, and `mirror_color` the highlight (the Phong model).
+    Compute how a point on the surface looks; `surface_color` tints the ambient and diffuse light, and `mirror_color` the highlights (the Phong model).
 
-    `openness` is the fraction of the ambient light that arrives, and `visible_fraction` the same for the light source.
+    Parameters
+    ---
+    - `openness`:
+        The fraction of the ambient light that arrives.
+
+    - `light_positions`, `light_colors`:
+        One row for each light source; the colours are already multiplied by the brightness.
+
+    - `visible_fractions`:
+        The fraction of each light source that is not blocked.
     """
-    tinted_brightness = lighting_params.ambient * openness
-    cos_light_angle = vector_operators.compute_dot(normal, light_direction)
-    ## a surface that faces away from the light only gets the ambient part
-    if cos_light_angle <= 0.0:
-        return vector_operators.move_point((0.0, 0.0, 0.0), surface_color, tinted_brightness)
+    ambient_brightness = lighting_params.ambient * openness
+    diffuse_light = (ambient_brightness, ambient_brightness, ambient_brightness)
+    highlight_light = (0.0, 0.0, 0.0)
     mirrored_direction = vector_operators.mirror_direction(ray_direction, normal)
-    cos_mirror_angle = max(vector_operators.compute_dot(mirrored_direction, light_direction), 0.0)
-    tinted_brightness += visible_fraction * lighting_params.diffuse * cos_light_angle
-    highlight = (
-        visible_fraction * material_params.highlight_brightness *
-        cos_mirror_angle**material_params.highlight_exponent
-    )
+    for light_index in range(light_positions.shape[0]):
+        light_position = (
+            light_positions[light_index, 0],
+            light_positions[light_index, 1],
+            light_positions[light_index, 2],
+        )
+        light_color = (
+            light_colors[light_index, 0],
+            light_colors[light_index, 1],
+            light_colors[light_index, 2],
+        )
+        light_direction, _ = compute_light_direction(point, light_position)
+        cos_light_angle = vector_operators.compute_dot(normal, light_direction)
+        ## a surface that faces away from a light gets nothing from it
+        if cos_light_angle <= 0.0:
+            continue
+        cos_mirror_angle = max(vector_operators.compute_dot(mirrored_direction, light_direction), 0.0)
+        diffuse_light = vector_operators.move_point(
+            diffuse_light,
+            light_color,
+            visible_fractions[light_index] * cos_light_angle,
+        )
+        highlight_light = vector_operators.move_point(
+            highlight_light,
+            light_color,
+            visible_fractions[light_index] * material_params.highlight_brightness *
+            cos_mirror_angle**material_params.highlight_exponent,
+        )
     return vector_operators.move_point(
-        vector_operators.move_point((0.0, 0.0, 0.0), mirror_color, highlight),
-        surface_color,
-        tinted_brightness,
+        vector_operators.multiply_vectors(highlight_light, mirror_color),
+        vector_operators.multiply_vectors(diffuse_light, surface_color),
+        1.0,
     )
 
 
