@@ -13,7 +13,7 @@ import numba
 ## local
 from hlidskjalf import vector_operators
 from hlidskjalf.scenes.surfaces import _find_surface
-from hlidskjalf.scenes.surfaces._find_surface import DistanceFn
+from hlidskjalf.scenes.surfaces._find_surface import SignedDistanceFn
 from hlidskjalf.vector_operators import Vector
 
 ##
@@ -30,14 +30,14 @@ MAX_SHADOW_STEPS: int = 64
 @numba.njit(error_model="numpy")
 def compute_gap(
     point: Vector,
-    distance_fn: DistanceFn,
-    distance_params: tuple[Any, ...],
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
     center: Vector,
     radius: float,
 ) -> float:
     """Compute the distance to the part of a surface inside its bounding ball, from a point that may be outside the ball."""
     return max(
-        distance_fn(point[0], point[1], point[2], *distance_params),
+        signed_distance_fn(point[0], point[1], point[2], *signed_distance_params),
         _find_surface.compute_gap_to_ball(point, center, radius),
     )
 
@@ -78,8 +78,8 @@ def compute_visible_fraction(
     point: Vector,
     light_direction: Vector,
     light_distance: float,
-    distance_fn: DistanceFn,
-    distance_params: tuple[Any, ...],
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
     center: Vector,
     radius: float,
     sharpness: float,
@@ -95,11 +95,11 @@ def compute_visible_fraction(
         if distance >= light_distance:
             break
         shadow_point = vector_operators.move_point(point, light_direction, distance)
-        gap = compute_gap(shadow_point, distance_fn, distance_params, center, radius)
+        gap = compute_gap(shadow_point, signed_distance_fn, signed_distance_params, center, radius)
         visible_fraction = min(visible_fraction, sharpness * gap / distance)
         if gap < 0.1 * start_distance:
             return 0.0
-        ## outside the ball, `distance_fn` may return too much, so stop where the ray enters
+        ## outside the ball, `signed_distance_fn` may return too much, so stop where the ray enters
         if distance < enter_distance:
             distance = min(distance + gap, enter_distance)
         else:

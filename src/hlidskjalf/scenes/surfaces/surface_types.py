@@ -15,7 +15,7 @@ from numba import extending as numba_extending
 
 ## local
 from hlidskjalf.scene_types import Ball
-from hlidskjalf.scenes.surfaces._find_surface import DistanceFn
+from hlidskjalf.scenes.surfaces._find_surface import SignedDistanceFn
 from hlidskjalf.scenes.surfaces.material_types import Material
 from hlidskjalf.vector_operators import Vector
 
@@ -23,7 +23,7 @@ from hlidskjalf.vector_operators import Vector
 ## === TYPE ALIASES
 ##
 
-## these take x, y, z and any further parameters, as a `DistanceFn` does; compiled with `numba`
+## these take x, y, z and any further parameters, as a `SignedDistanceFn` does; compiled with `numba`
 ColorFn: TypeAlias = Callable[..., Vector]
 GlowFn: TypeAlias = Callable[..., float]
 
@@ -77,7 +77,7 @@ class Surface:
 
     Fields
     ---
-    - `distance_fn`:
+    - `signed_distance_fn`:
         A signed distance function: returns the distance from a point to the surface, negative inside. Inside `bounds`, it may return less than the distance, but not more, or rays can jump over the surface.
 
     - `bounds`:
@@ -90,12 +90,12 @@ class Surface:
         Returns how strongly a point on the surface glows; multiplies the glow of `material`.
     """
 
-    distance_fn: DistanceFn
+    signed_distance_fn: SignedDistanceFn
     bounds: Ball
     material: Material = Material()
     color_fn: ColorFn = _get_even_color
     glow_fn: GlowFn = _get_even_glow
-    distance_params: tuple[Any, ...] = ()
+    signed_distance_params: tuple[Any, ...] = ()
     color_params: tuple[Any, ...] = ()
     glow_params: tuple[Any, ...] = ()
 
@@ -103,7 +103,7 @@ class Surface:
         self,
     ) -> None:
         for param_name, fn in (
-            ("distance_fn", self.distance_fn),
+            ("signed_distance_fn", self.signed_distance_fn),
             ("color_fn", self.color_fn),
             ("glow_fn", self.glow_fn),
         ):

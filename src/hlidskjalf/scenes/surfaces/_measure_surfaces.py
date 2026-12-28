@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 ## local
 from hlidskjalf import vector_operators
 from hlidskjalf.scenes.surfaces import _block_light, _find_surface, _shade_surface
-from hlidskjalf.scenes.surfaces._find_surface import DistanceFn
+from hlidskjalf.scenes.surfaces._find_surface import SignedDistanceFn
 from hlidskjalf.scenes.surfaces.surface_types import ColorFn, GlowFn
 from hlidskjalf.vector_operators import Vector
 
@@ -36,8 +36,8 @@ def find_nearer_hits(
     ray_directions: NDArray[numpy.float64],
     start_distances: NDArray[numpy.float64],
     surface_index: int,
-    distance_fn: DistanceFn,
-    distance_params: tuple[Any, ...],
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
     center: Vector,
     radius: float,
     hit_tolerance: float,
@@ -74,8 +74,8 @@ def find_nearer_hits(
             ray_direction,
             max(enter_distance, float(start_distances[ray_index])),
             min(exit_distance, float(hit_distances[ray_index])),
-            distance_fn,
-            distance_params,
+            signed_distance_fn,
+            signed_distance_params,
             hit_tolerance,
         )
         if distance >= 0.0:
@@ -90,8 +90,8 @@ def find_nearer_hits(
 def describe_points(
     points: NDArray[numpy.float64],
     offsets: NDArray[numpy.float64],
-    distance_fn: DistanceFn,
-    distance_params: tuple[Any, ...],
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
     color_fn: ColorFn,
     color_params: tuple[Any, ...],
     glow_fn: GlowFn,
@@ -106,8 +106,8 @@ def describe_points(
         x, y, z = points[point_index, 0], points[point_index, 1], points[point_index, 2]
         normal = _find_surface.estimate_normal(
             (x, y, z),
-            distance_fn,
-            distance_params,
+            signed_distance_fn,
+            signed_distance_params,
             offsets[point_index],
         )
         color_strength = color_fn(x, y, z, *color_params)
@@ -132,8 +132,8 @@ def dim_light_source(
     normals: NDArray[numpy.float64],
     offsets: NDArray[numpy.float64],
     light_position: Vector,
-    distance_fn: DistanceFn,
-    distance_params: tuple[Any, ...],
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
     center: Vector,
     radius: float,
     sharpness: float,
@@ -151,8 +151,8 @@ def dim_light_source(
                 point,
                 light_direction,
                 light_distance,
-                distance_fn,
-                distance_params,
+                signed_distance_fn,
+                signed_distance_params,
                 center,
                 radius,
                 sharpness,
@@ -169,8 +169,8 @@ def narrow_gaps(
     points: NDArray[numpy.float64],
     normals: NDArray[numpy.float64],
     heights: NDArray[numpy.float64],
-    distance_fn: DistanceFn,
-    distance_params: tuple[Any, ...],
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
     center: Vector,
     radius: float,
     gaps: NDArray[numpy.float64],
@@ -185,7 +185,7 @@ def narrow_gaps(
         normal = (normals[point_index, 0], normals[point_index, 1], normals[point_index, 2])
         for height_index in range(heights.shape[0]):
             place = vector_operators.move_point(point, normal, heights[height_index])
-            gap = _block_light.compute_gap(place, distance_fn, distance_params, center, radius)
+            gap = _block_light.compute_gap(place, signed_distance_fn, signed_distance_params, center, radius)
             gaps[point_index, height_index] = min(gaps[point_index, height_index], gap)
 
 

@@ -149,8 +149,8 @@ def make_level_surface(
 ) -> Surface:
     """Level ground that reaches as far as `radius`, over the origin."""
     return Surface(
-        distance_fn=compute_level_distance,
-        distance_params=(height,),
+        signed_distance_fn=compute_level_distance,
+        signed_distance_params=(height,),
         bounds=Ball(
             center=(0.0, 0.0, height),
             radius=radius,
@@ -165,8 +165,8 @@ def make_quartic_surface(
     material: Material = PLAIN,
 ) -> Surface:
     return Surface(
-        distance_fn=compute_quartic,
-        distance_params=(center_z,),
+        signed_distance_fn=compute_quartic,
+        signed_distance_params=(center_z,),
         bounds=Ball(
             center=(0.0, 0.0, center_z),
             radius=1.2,
@@ -234,7 +234,7 @@ class TestSurfaceScene_Mirror(unittest.TestCase):
         scene = SurfaceScene(
             surfaces=[
                 Surface(
-                    distance_fn=compute_ball_distance,
+                    signed_distance_fn=compute_ball_distance,
                     bounds=BOUNDS,
                     material=MIRROR,
                 ),
@@ -286,7 +286,7 @@ class TestSurfaceScene_Mirror(unittest.TestCase):
             scene = SurfaceScene(
                 surfaces=[
                     Surface(
-                        distance_fn=compute_ball_distance,
+                        signed_distance_fn=compute_ball_distance,
                         bounds=BOUNDS,
                         material=Material(
                             color=tint,
@@ -312,7 +312,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
         scene = SurfaceScene(
             surfaces=[
                 Surface(
-                    distance_fn=compute_ball_distance,
+                    signed_distance_fn=compute_ball_distance,
                     bounds=BOUNDS,
                 ),
             ],
@@ -409,7 +409,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
                 SurfaceScene(
                     surfaces=[
                         Surface(
-                            distance_fn=compute_ball_distance,
+                            signed_distance_fn=compute_ball_distance,
                             bounds=BOUNDS,
                             material=Material(
                                 color=(0.0, 0.0, 0.0),
@@ -439,7 +439,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
             SurfaceScene(
                 surfaces=[
                     Surface(
-                        distance_fn=compute_ball_distance,
+                        signed_distance_fn=compute_ball_distance,
                         bounds=Ball(
                             center=(0.0, 0.0, 0.0),
                             radius=10.0,
@@ -455,11 +455,11 @@ class TestSurfaceScene_Functions(unittest.TestCase):
     def test_functions_must_be_compiled(
         self,
     ) -> None:
-        with self.assertRaisesRegex(TypeError, "`distance_fn`"):
+        with self.assertRaisesRegex(TypeError, "`signed_distance_fn`"):
             SurfaceScene(
                 surfaces=[
                     Surface(
-                        distance_fn=compute_uncompiled_distance,
+                        signed_distance_fn=compute_uncompiled_distance,
                         bounds=BOUNDS,
                     ),
                 ],
@@ -473,8 +473,8 @@ class TestSurfaceScene_Functions(unittest.TestCase):
             scene = SurfaceScene(
                 surfaces=[
                     Surface(
-                        distance_fn=compute_sized_ball_distance,
-                        distance_params=(radius,),
+                        signed_distance_fn=compute_sized_ball_distance,
+                        signed_distance_params=(radius,),
                         bounds=Ball(
                             center=(0.0, 0.0, 0.0),
                             radius=1.5,
@@ -498,7 +498,7 @@ class TestSurfaceScene_Functions(unittest.TestCase):
         scene = SurfaceScene(
             surfaces=[
                 Surface(
-                    distance_fn=compute_ball_distance,
+                    signed_distance_fn=compute_ball_distance,
                     bounds=BOUNDS,
                     material=Material(color=(0.5, 1.0, 1.0)),
                     color_fn=pick_side_color,
@@ -521,7 +521,7 @@ class TestSurfaceScene_Functions(unittest.TestCase):
         scene = SurfaceScene(
             surfaces=[
                 Surface(
-                    distance_fn=compute_ball_distance,
+                    signed_distance_fn=compute_ball_distance,
                     bounds=BOUNDS,
                     material=Material(glow_color=glow_color),
                     glow_fn=compute_side_glow,

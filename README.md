@@ -60,7 +60,7 @@ def compute_ball_distance(x, y, z):
 
 
 ring = Surface(
-    distance_fn=compute_ring_distance,
+    signed_distance_fn=compute_ring_distance,
     bounds=Ball(
         center=(0.0, 0.0, 0.0),
         radius=1.0,
@@ -68,7 +68,7 @@ ring = Surface(
     material=Material(color=(1.0, 0.56, 0.36)),
 )
 ball = Surface(
-    distance_fn=compute_ball_distance,
+    signed_distance_fn=compute_ball_distance,
     bounds=Ball(
         center=(0.0, 0.0, 0.0),
         radius=0.5,
@@ -82,7 +82,7 @@ Each `Surface` has its own:
 
 | Argument | What it is |
 |---|---|
-| `distance_fn` | the shape; compiled with `@numba.njit`, because it is called many times per ray |
+| `signed_distance_fn` | the shape; compiled with `@numba.njit`, because it is called many times per ray |
 | `bounds` | a ball around the whole shape, so that rays know where to look |
 | `material` | optional: colour, glossiness, reflections, metal, a thin film, or a glow; plain matt white if left out |
 | `color_fn`, `glow_fn` | optional: compiled functions that vary the colour and the glow from point to point |
@@ -119,7 +119,7 @@ surface_scene = SurfaceScene(
 
 Shapes that should become one object, with one material, belong in one signed distance function: `min(a, b)` joins two of them, and `max(a, -b)` cuts the second out of the first.
 
-> **Note:** a compiled function treats the values it reads from outside as fixed. To change a number without compiling again, make it an extra argument after `x, y, z`, and pass its value in `distance_params`, `color_params` or `glow_params`.
+> **Note:** a compiled function treats the values it reads from outside as fixed. To change a number without compiling again, make it an extra argument after `x, y, z`, and pass its value in `signed_distance_params`, `color_params` or `glow_params`.
 
 ### Showing a cube of values
 
