@@ -65,6 +65,17 @@ class TestLightSource(unittest.TestCase):
             light_types.LightSource(brightness=-0.1)
 
 
+class TestLighting(unittest.TestCase):
+
+    def test_occlusion_distance_must_be_positive(
+        self,
+    ) -> None:
+        light_types.Lighting(occlusion_distance=None)
+        for occlusion_distance in (0.0, -1.0, float("nan")):
+            with self.assertRaisesRegex(ValueError, "`occlusion_distance`"):
+                light_types.Lighting(occlusion_distance=occlusion_distance)
+
+
 ##
 ## === ENTRY POINT
 ##

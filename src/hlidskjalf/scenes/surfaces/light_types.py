@@ -6,14 +6,25 @@
 
 ## stdlib
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TypeAlias
 
 ## personal (remote)
 from heimdall import validate_types
 
 ## local
 from hlidskjalf import validate_colors
+from hlidskjalf.scene_types import FloatArray
 from hlidskjalf.vector_operators import Vector
+
+##
+## === TYPE ALIASES
+##
+
+## takes points, shape (num_points, 3), and the position of a light source; returns the fraction of its light that gets
+## through to each point, shape (num_points,)
+LightTransmittanceFn: TypeAlias = Callable[[FloatArray, Vector], FloatArray]
 
 ##
 ## === DATA TYPES
@@ -89,6 +100,9 @@ class Lighting:
     - `ambient`:
         The brightness of the white light that arrives from all around.
 
+    - `occlusion_distance`:
+        How far away surfaces can block ambient light, in the units of the scene. `None` gives each surface half the radius of its own `bounds`, which suits a compact shape, but is far too much for wide, flat ground.
+
     - `shadow_sharpness`:
         Larger values give shadows with harder edges.
 
@@ -100,9 +114,21 @@ class Lighting:
     """
 
     ambient: float = 0.5
+    occlusion_distance: float | None = None
     shadow_sharpness: float = 16.0
     fog_density: float = 0.0
     max_reflections: int = 2
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if self.occlusion_distance is not None:
+            validate_types.ensure_finite_scalar(
+                param=self.occlusion_distance,
+                param_name="occlusion_distance",
+                require_positive=True,
+                allow_zero=False,
+            )
 
 
 ## } MODULE

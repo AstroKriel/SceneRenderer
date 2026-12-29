@@ -80,6 +80,8 @@ surface_scene = SurfaceScene(surfaces=[ring, ball])
 
 `color_fn` and `glow_fn` vary the colour and the glow of a `Surface` from point to point. A `SurfaceScene` also takes a list of `light_sources`, each with its own position, colour and brightness, the shared `lighting`, and a `backdrop`. The docstrings of these classes describe every option.
 
+To draw something else in the same picture, such as a cloud above a landscape, call `trace_rays` instead of `compute_ray_colors`. It also returns how far away each surface is, so your own scene knows where to stop. `light_transmittance_fn` lets that object cast shadows on the surfaces.
+
 Shapes that should become one object, with one material, belong in one signed distance function: `min(a, b)` joins two of them, and `max(a, -b)` cuts the second out of the first.
 
 > **Note:** a compiled function treats the values it reads from outside as fixed. To change a number without compiling again, make it an extra argument after `x, y, z`, and pass its value in `signed_distance_params`, `color_params` or `glow_params`.
