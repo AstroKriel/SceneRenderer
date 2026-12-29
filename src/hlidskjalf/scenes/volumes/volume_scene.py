@@ -14,7 +14,11 @@ import numpy
 from numpy.typing import NDArray
 
 ## personal (remote)
-from heimdall import validate_arrays, validate_types
+from heimdall import (
+    layer_errors,
+    validate_arrays,
+    validate_types,
+)
 
 ## local
 from hlidskjalf import compute_intersections
@@ -122,8 +126,13 @@ class VolumeScene:
             )
         except ValueError as error:
             raise ValueError(
-                f"cannot render: {error} Such values have no colour. Find out why they are there, or replace them in"
-                " your own script.",
+                layer_errors.add_context(
+                    context=(
+                        "cannot render `values`; NaN and infinite values have no colour. Find out why they are there, or"
+                        " replace them in your own script."
+                    ),
+                    caused_by=error,
+                ),
             ) from error
 
     @cached_property
