@@ -14,7 +14,7 @@ import numba
 from numba import extending as numba_extending
 
 ## local
-from hlidskjalf.scene_types import Ball
+from hlidskjalf.scene_types import Ball, FloatArray
 from hlidskjalf.scenes.surfaces._find_surface import SignedDistanceFn
 from hlidskjalf.scenes.surfaces.material_types import Material
 from hlidskjalf.vector_operators import Vector
@@ -111,6 +111,24 @@ class Surface:
                 fn=fn,
                 param_name=param_name,
             )
+
+
+@dataclass(frozen=True)
+class TracedRays:
+    """
+    What rays see, and how far away it is, so that a project can draw something else in front of the surfaces.
+
+    Fields
+    ---
+    - `colors`:
+        Shape (num_rays, 3); may be brighter than 1.
+
+    - `hit_distances`:
+        Shape (num_rays,); the distance to the first surface along each ray, before any reflection. Infinite where there is none, and only the backdrop is seen.
+    """
+
+    colors: FloatArray
+    hit_distances: FloatArray
 
 
 ## } MODULE

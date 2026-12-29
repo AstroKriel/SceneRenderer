@@ -16,8 +16,12 @@ import numpy
 from hlidskjalf.backdrop import Backdrop, create_solid_backdrop
 from hlidskjalf.scene_types import FloatArray
 from hlidskjalf.scenes.surfaces import _follow_rays
-from hlidskjalf.scenes.surfaces.light_types import Lighting, LightSource
-from hlidskjalf.scenes.surfaces.surface_types import Surface
+from hlidskjalf.scenes.surfaces.light_types import (
+    Lighting,
+    LightSource,
+    LightTransmittanceFn,
+)
+from hlidskjalf.scenes.surfaces.surface_types import Surface, TracedRays
 
 ##
 ## === GLOBAL PARAMS
@@ -67,6 +71,9 @@ class SurfaceScene:
     - `light_sources`:
         One white light if left out. Each adds a check for shadows at every point, so pictures take longer with more of them. Without any, only ambient light and glows are left.
 
+    - `light_transmittance_fn`:
+        Dims the light sources by something that is not a surface, such as a cloud, on top of the shadows that surfaces cast. It leaves ambient light alone, and need not be compiled. `None` dims nothing.
+
     - `hit_tolerance`:
         How close a ray must get to count as a hit, as a fraction of the distance it has travelled.
 
@@ -77,6 +84,7 @@ class SurfaceScene:
     surfaces: Sequence[Surface]
     light_sources: Sequence[LightSource] = (LightSource(),)
     lighting: Lighting = Lighting()
+    light_transmittance_fn: LightTransmittanceFn | None = None
     backdrop: Backdrop = BLACK_BACKDROP
     hit_tolerance: float = 5e-4
     random_generator: numpy.random.Generator = field(default_factory=lambda: numpy.random.default_rng(0))
@@ -103,13 +111,26 @@ class SurfaceScene:
         ray_directions: FloatArray,
     ) -> FloatArray:
         """Compute the colour seen along each ray, which may be brighter than 1; shape (num_rays, 3)."""
+        return self.trace_rays(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions,
+        ).colors
+
+    def trace_rays(
+        self,
+        *,
+        ray_origin: FloatArray,
+        ray_directions: FloatArray,
+    ) -> TracedRays:
+        """Compute the colour seen along each ray, and the distance to the surface that it hits first."""
         num_rays: int = ray_directions.shape[0]
-        return _follow_rays.compute_ray_colors(
+        return _follow_rays.trace_rays(
             surfaces=self.surfaces,
             ray_origin=ray_origin,
             ray_directions=ray_directions,
             light_sources=self.light_sources,
             lighting=self.lighting,
+            light_transmittance_fn=self.light_transmittance_fn,
             backdrop=self.backdrop,
             hit_tolerance=self.hit_tolerance,
             ray_seeds=self.random_generator.integers(

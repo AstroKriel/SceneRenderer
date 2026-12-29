@@ -23,16 +23,21 @@ from hlidskjalf.scenes.surfaces import (
     _shade_surface,
 )
 from hlidskjalf.scenes.surfaces._shade_surface import LightingParams, MaterialParams
-from hlidskjalf.scenes.surfaces.light_types import Lighting, LightSource
+from hlidskjalf.scenes.surfaces.light_types import (
+    Lighting,
+    LightSource,
+    LightTransmittanceFn,
+)
 from hlidskjalf.scenes.surfaces.material_types import Material
-from hlidskjalf.scenes.surfaces.surface_types import Surface
+from hlidskjalf.scenes.surfaces.surface_types import Surface, TracedRays
 
 ##
 ## === GLOBAL PARAMS
 ##
 
 NUM_OCCLUSION_SAMPLES: int = 5
-## how far around a point surfaces can block ambient light, as a fraction of the radius of its own bounding ball
+## how far around a point surfaces can block ambient light, as a fraction of the radius of its own bounding ball,
+## unless `Lighting.occlusion_distance` says otherwise
 MAX_OCCLUSION_FRACTION: float = 0.5
 
 ##
@@ -67,6 +72,17 @@ def _compute_openness(
     return numpy.maximum(1.0 - total_occlusion / NUM_OCCLUSION_SAMPLES, 0.0)
 
 
+def _get_occlusion_distance(
+    *,
+    surface: Surface,
+    lighting: Lighting,
+) -> float:
+    if lighting.occlusion_distance is None:
+        return MAX_OCCLUSION_FRACTION * surface.bounds.radius
+    else:
+        return lighting.occlusion_distance
+
+
 def _compute_visible_fractions(
     *,
     surfaces: Sequence[Surface],
@@ -75,6 +91,7 @@ def _compute_visible_fractions(
     offsets: FloatArray,
     light_sources: Sequence[LightSource],
     shadow_sharpness: float,
+    light_transmittance_fn: LightTransmittanceFn | None,
 ) -> FloatArray:
     """Compute the fraction of each light source that is not blocked, for each point that faces it; shape (num_light_sources, num_points)."""
     visible_fractions = numpy.ones((len(light_sources), points.shape[0]))
@@ -92,6 +109,8 @@ def _compute_visible_fractions(
                 sharpness=shadow_sharpness,
                 visible_fractions=visible_fractions[light_index],
             )
+        if light_transmittance_fn is not None:
+            visible_fractions[light_index] *= light_transmittance_fn(points, light_source.compute_position())
     return visible_fractions
 
 
@@ -240,17 +259,18 @@ def _get_material_params(
 ##
 
 
-def compute_ray_colors(
+def trace_rays(
     *,
     surfaces: Sequence[Surface],
     ray_origin: FloatArray,
     ray_directions: FloatArray,
     light_sources: Sequence[LightSource],
     lighting: Lighting,
+    light_transmittance_fn: LightTransmittanceFn | None,
     backdrop: Backdrop,
     hit_tolerance: float,
     ray_seeds: NDArray[numpy.int64],
-) -> FloatArray:
+) -> TracedRays:
     """
     Follow rays to the nearest surface and through their reflections; one that hits nothing, or nothing more, sees the backdrop.
 
@@ -283,6 +303,7 @@ def compute_ray_colors(
         ambient=lighting.ambient,
         fog_density=lighting.fog_density,
     )
+    first_hit_distances = numpy.full(num_rays, numpy.inf)
     for bounce_index in range(lighting.max_reflections + 1):
         hit_distances = numpy.full(num_rays, numpy.inf)
         hit_surfaces = numpy.full(num_rays, -1)
@@ -301,6 +322,8 @@ def compute_ray_colors(
                 hit_distances=hit_distances,
                 hit_surfaces=hit_surfaces,
             )
+        if bounce_index == 0:
+            first_hit_distances = hit_distances
         missed_indices = ray_indices[hit_surfaces[ray_indices] < 0]
         ray_colors[missed_indices] += (
             ray_weights[missed_indices] * backdrop.compute_colors(ray_directions[missed_indices])
@@ -340,7 +363,10 @@ def compute_ray_colors(
                     surfaces=surfaces,
                     points=points,
                     normals=normals,
-                    max_occlusion_distance=MAX_OCCLUSION_FRACTION * surface.bounds.radius,
+                    max_occlusion_distance=_get_occlusion_distance(
+                        surface=surface,
+                        lighting=lighting,
+                    ),
                 ),
                 visible_fractions=_compute_visible_fractions(
                     surfaces=surfaces,
@@ -349,6 +375,7 @@ def compute_ray_colors(
                     offsets=offsets,
                     light_sources=light_sources,
                     shadow_sharpness=lighting.shadow_sharpness,
+                    light_transmittance_fn=light_transmittance_fn,
                 ),
                 light_positions=light_positions,
                 light_colors=light_colors,
@@ -367,7 +394,10 @@ def compute_ray_colors(
         if len(reflected_indices) == 0:
             break
         ray_indices = numpy.concatenate(reflected_indices)
-    return ray_colors
+    return TracedRays(
+        colors=ray_colors,
+        hit_distances=first_hit_distances,
+    )
 
 
 ## } MODULE

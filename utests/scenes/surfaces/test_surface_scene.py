@@ -660,6 +660,104 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
             SurfaceScene(surfaces=[])
 
 
+class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
+
+    def test_hit_distances_match_exact_answer(
+        self,
+    ) -> None:
+        """The first ray meets the front of a mirror ball head on, and the second passes it."""
+        scene = SurfaceScene(
+            surfaces=[
+                Surface(
+                    signed_distance_fn=compute_ball_distance,
+                    bounds=BOUNDS,
+                    material=MIRROR,
+                ),
+            ],
+            hit_tolerance=1e-6,
+        )
+        traced_rays = scene.trace_rays(
+            ray_origin=numpy.array([CENTER[0], CENTER[1] - 5.0, CENTER[2]]),
+            ray_directions=numpy.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0]]),
+        )
+        numpy.testing.assert_allclose(
+            traced_rays.hit_distances,
+            (5.0 - RADIUS, numpy.inf),
+            atol=1e-5,
+        )
+
+    def test_light_transmittance_dims_light_sources_only(
+        self,
+    ) -> None:
+        """Half of the light gets through at x = 0, and all of it at x = 3; ambient light arrives in full."""
+
+        def compute_transmittances(
+            points: FloatArray,
+            light_position: Vector,
+        ) -> FloatArray:
+            self.assertEqual(light_position, OVERHEAD_LIGHT.compute_position())
+            return numpy.where(points[:, 0] < 1.0, 0.5, 1.0)
+
+        scene = SurfaceScene(
+            surfaces=[
+                make_level_surface(
+                    height=0.0,
+                    radius=5.0,
+                ),
+            ],
+            light_sources=[OVERHEAD_LIGHT],
+            lighting=Lighting(ambient=0.1),
+            light_transmittance_fn=compute_transmittances,
+            hit_tolerance=1e-6,
+        )
+        colors = [
+            scene.compute_ray_colors(
+                ray_origin=numpy.array([x, 0.0, 0.1]),
+                ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
+            )[0] for x in (0.0, 3.0)
+        ]
+        numpy.testing.assert_allclose(
+            colors,
+            [[0.5] * 3, [0.9] * 3],
+            atol=1e-4,
+        )
+
+    def test_occlusion_distance_sets_what_blocks_ambient_light(
+        self,
+    ) -> None:
+        """A roof 2 above the ground blocks ambient light only if the search for it reaches that far."""
+        surfaces = [
+            make_level_surface(
+                height=0.0,
+                radius=8.0,
+            ),
+            Surface(
+                signed_distance_fn=compute_quartic,
+                signed_distance_params=(3.0,),
+                bounds=Ball(
+                    center=(0.0, 0.0, 3.0),
+                    radius=1.2,
+                ),
+            ),
+        ]
+        brightnesses = [
+            SurfaceScene(
+                surfaces=surfaces,
+                light_sources=[],
+                lighting=Lighting(
+                    ambient=1.0,
+                    occlusion_distance=_occlusion_distance,
+                ),
+                hit_tolerance=1e-6,
+            ).compute_ray_colors(
+                ray_origin=numpy.array([0.0, 0.0, 0.1]),
+                ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
+            )[0, 0] for _occlusion_distance in (0.5, 4.0)
+        ]
+        self.assertAlmostEqual(brightnesses[0], 1.0, places=4)
+        self.assertLess(brightnesses[1], 0.8)
+
+
 ##
 ## === ENTRY POINT
 ##
