@@ -81,11 +81,11 @@ class TestBackdropNoise(unittest.TestCase):
         self,
         directions: FloatArray,
         *,
-        noise: BackdropNoise,
+        backdrop_noise: BackdropNoise,
     ) -> FloatArray:
         white_backdrop = create_solid_backdrop(
             (1.0, 1.0, 1.0),
-            noise=noise,
+            backdrop_noise=backdrop_noise,
         )
         return white_backdrop.compute_colors(directions)[:, 0]
 
@@ -93,9 +93,9 @@ class TestBackdropNoise(unittest.TestCase):
         self,
     ) -> None:
         directions = generate_directions(100)
-        brightness = self.compute_brightness(directions, noise=BackdropNoise(seed=1))
-        same_seed = self.compute_brightness(directions, noise=BackdropNoise(seed=1))
-        other_seed = self.compute_brightness(directions, noise=BackdropNoise(seed=2))
+        brightness = self.compute_brightness(directions, backdrop_noise=BackdropNoise(seed=1))
+        same_seed = self.compute_brightness(directions, backdrop_noise=BackdropNoise(seed=1))
+        other_seed = self.compute_brightness(directions, backdrop_noise=BackdropNoise(seed=2))
         numpy.testing.assert_array_equal(brightness, same_seed)
         self.assertGreater(float(numpy.max(numpy.abs(brightness - other_seed))), 0.1)
 
@@ -117,7 +117,7 @@ class TestBackdropNoise(unittest.TestCase):
             [
                 self.compute_brightness(
                     directions,
-                    noise=BackdropNoise(
+                    backdrop_noise=BackdropNoise(
                         width=width,
                         strength=0.1,
                         seed=_seed,
@@ -138,7 +138,7 @@ class TestBackdropNoise(unittest.TestCase):
     ) -> None:
         brightness = self.compute_brightness(
             generate_directions(2000),
-            noise=BackdropNoise(strength=1.0),
+            backdrop_noise=BackdropNoise(strength=1.0),
         )
         self.assertEqual(float(numpy.min(brightness)), 0.0)
 

@@ -118,7 +118,7 @@ class Backdrop:
     horizon_color: Vector
     ground_color: Vector | None = None
     falloff: float = 3.5
-    noise: BackdropNoise | None = None
+    backdrop_noise: BackdropNoise | None = None
 
     def __post_init__(
         self,
@@ -134,16 +134,16 @@ class Backdrop:
         self,
     ) -> BackdropParams:
         """The same backdrop, in the form that `compute_backdrop_color` takes."""
-        wave_vectors, wave_phases = _generate_waves(self.noise)
+        wave_vectors, wave_phases = _generate_waves(self.backdrop_noise)
         if self.ground_color is None:
             ground_color = self.horizon_color
         else:
             ground_color = self.ground_color
-        if self.noise is None:
+        if self.backdrop_noise is None:
             wave_amplitude = 0.0
         else:
             ## the average of cos^2 is a half, so this makes the standard deviation equal to `strength`
-            wave_amplitude = self.noise.strength * math.sqrt(2.0 / NUM_WAVES)
+            wave_amplitude = self.backdrop_noise.strength * math.sqrt(2.0 / NUM_WAVES)
         return BackdropParams(
             colors=numpy.array(
                 [
@@ -170,13 +170,13 @@ class Backdrop:
 def create_solid_backdrop(
     color: Vector,
     *,
-    noise: BackdropNoise | None = None,
+    backdrop_noise: BackdropNoise | None = None,
 ) -> Backdrop:
     """Create a backdrop with the same colour in every direction."""
     return Backdrop(
         zenith_color=color,
         horizon_color=color,
-        noise=noise,
+        backdrop_noise=backdrop_noise,
     )
 
 

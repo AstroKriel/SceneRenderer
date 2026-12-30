@@ -237,7 +237,7 @@ class TestSurfaceScene_Mirror(unittest.TestCase):
         backdrop = Backdrop(
             zenith_color=(0.2, 0.4, 0.8),
             horizon_color=(0.9, 0.5, 0.2),
-            noise=BackdropNoise(),
+            backdrop_noise=BackdropNoise(),
         )
         scene = SurfaceScene(
             surfaces=[
