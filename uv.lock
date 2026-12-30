@@ -341,6 +341,7 @@ dev = [
     { name = "huginn" },
     { name = "pygame-ce" },
     { name = "pytest" },
+    { name = "saga" },
 ]
 
 [package.metadata]
@@ -358,16 +359,18 @@ provides-extras = ["interactive"]
 dev = [
     { name = "basedpyright", specifier = ">=1.0" },
     { name = "cmasher", specifier = ">=1.9.2" },
-    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=03b5b1a4bbee4771d985cd5d5de55309b5e18615" },
+    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2" },
     { name = "pygame-ce", specifier = ">=2.5" },
     { name = "pytest", specifier = ">=9.0.2" },
+    { name = "saga", git = "https://github.com/AstroKriel/FigureManager.git?rev=3409aa25236724645f2f4353ef23c4996bab2773" },
 ]
 
 [[package]]
 name = "huginn"
 version = "0.1.0"
-source = { git = "https://github.com/AstroKriel/TerminalInterface.git?rev=03b5b1a4bbee4771d985cd5d5de55309b5e18615#03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
+source = { git = "https://github.com/AstroKriel/TerminalInterface.git?rev=4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2#4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2" }
 dependencies = [
+    { name = "heimdall" },
     { name = "rich" },
 ]
 
@@ -1070,6 +1073,20 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/c0/8f/0722ca900cc807c13a6a0c696dacf35430f72e0ec571c4275d2371fca3e9/rich-15.0.0.tar.gz", hash = "sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36", size = 230680, upload-time = "2026-04-12T08:24:00.75Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl", hash = "sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb", size = 310654, upload-time = "2026-04-12T08:24:02.83Z" },
+]
+
+[[package]]
+name = "saga"
+version = "0.1.0"
+source = { git = "https://github.com/AstroKriel/FigureManager.git?rev=3409aa25236724645f2f4353ef23c4996bab2773#3409aa25236724645f2f4353ef23c4996bab2773" }
+dependencies = [
+    { name = "cmasher" },
+    { name = "cycler" },
+    { name = "heimdall", extra = ["arrays"] },
+    { name = "huginn" },
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
 [[package]]
