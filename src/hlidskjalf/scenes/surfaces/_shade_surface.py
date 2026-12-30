@@ -57,7 +57,7 @@ def compute_light_direction(
 ) -> tuple[Vector, float]:
     """Compute the direction from a point to the light source, and the distance."""
     light_offset = vector_operators.move_point(light_position, point, -1.0)
-    light_distance = numpy.sqrt(vector_operators.compute_dot(light_offset, light_offset))
+    light_distance = numpy.sqrt(vector_operators.compute_dot_product(light_offset, light_offset))
     light_direction = vector_operators.move_point((0.0, 0.0, 0.0), light_offset, 1.0 / light_distance)
     return light_direction, light_distance
 
@@ -106,11 +106,11 @@ def shade_point(
             light_colors[light_index, 2],
         )
         light_direction, _ = compute_light_direction(point, light_position)
-        cos_light_angle = vector_operators.compute_dot(normal, light_direction)
+        cos_light_angle = vector_operators.compute_dot_product(normal, light_direction)
         ## a surface that faces away from a light gets nothing from it
         if cos_light_angle <= 0.0:
             continue
-        cos_mirror_angle = max(vector_operators.compute_dot(mirrored_direction, light_direction), 0.0)
+        cos_mirror_angle = max(vector_operators.compute_dot_product(mirrored_direction, light_direction), 0.0)
         diffuse_light = vector_operators.move_point(
             diffuse_light,
             light_color,

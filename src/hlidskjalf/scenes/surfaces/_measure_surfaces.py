@@ -149,7 +149,7 @@ def dim_light_source(
         normal = (normals[point_index, 0], normals[point_index, 1], normals[point_index, 2])
         light_direction, light_distance = _shade_surface.compute_light_direction(point, light_position)
         ## a point that faces away from the light, or is already in shadow, cannot get darker
-        cos_light_angle = vector_operators.compute_dot(normal, light_direction)
+        cos_light_angle = vector_operators.compute_dot_product(normal, light_direction)
         point_is_lit = visible_fractions[point_index] > 0.0
         if cos_light_angle > 0.0 and point_is_lit:
             visible_fraction = _block_light.compute_visible_fraction(

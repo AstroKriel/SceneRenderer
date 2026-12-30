@@ -23,7 +23,7 @@ Vector: TypeAlias = tuple[float, float, float]
 
 
 @numba.njit(error_model="numpy")
-def compute_dot(
+def compute_dot_product(
     f_vector: Vector,
     g_vector: Vector,
 ) -> float:
@@ -49,7 +49,7 @@ def mirror_direction(
     normal: Vector,
 ) -> Vector:
     """Reverse the part of the direction that is along the normal."""
-    return move_point(direction, normal, -2.0 * compute_dot(direction, normal))
+    return move_point(direction, normal, -2.0 * compute_dot_product(direction, normal))
 
 
 @numba.njit(error_model="numpy")

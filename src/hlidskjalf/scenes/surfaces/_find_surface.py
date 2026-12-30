@@ -42,7 +42,7 @@ def compute_gap_to_ball(
 ) -> float:
     """Compute the distance from a point to a ball, negative inside."""
     offset = vector_operators.move_point(point, center, -1.0)
-    return numpy.sqrt(vector_operators.compute_dot(offset, offset)) - radius
+    return numpy.sqrt(vector_operators.compute_dot_product(offset, offset)) - radius
 
 
 @numba.njit(error_model="numpy")
@@ -54,8 +54,8 @@ def compute_ball_interval(
 ) -> tuple[float, float]:
     """Compute where one ray enters and leaves a ball; the same as `compute_intersections.compute_ball_interval`, for use inside compiled loops."""
     offset = vector_operators.move_point(ray_origin, center, -1.0)
-    half_linear_term = vector_operators.compute_dot(ray_direction, offset)
-    constant_term = vector_operators.compute_dot(offset, offset) - radius**2
+    half_linear_term = vector_operators.compute_dot_product(ray_direction, offset)
+    constant_term = vector_operators.compute_dot_product(offset, offset) - radius**2
     half_chord = numpy.sqrt(max(half_linear_term**2 - constant_term, 0.0))
     return max(-half_linear_term - half_chord, 0.0), max(-half_linear_term + half_chord, 0.0)
 

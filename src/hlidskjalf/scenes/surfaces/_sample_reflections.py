@@ -86,7 +86,7 @@ def sample_reflected_direction(
         return mirrored_direction
     else:
         reflected_direction = _tilt_direction(mirrored_direction, exponent, random_pair)
-        cos_normal_angle = vector_operators.compute_dot(reflected_direction, normal)
+        cos_normal_angle = vector_operators.compute_dot_product(reflected_direction, normal)
         ## a wide tilt can point into the surface; flip it back out
         if cos_normal_angle < 0.0:
             reflected_direction = vector_operators.mirror_direction(reflected_direction, normal)
