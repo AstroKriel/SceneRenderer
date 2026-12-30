@@ -24,7 +24,7 @@ from hlidskjalf.vector_operators import Vector
 class LightingParams(NamedTuple):
     """The fields of `light_types.Lighting` that shading needs, in a form that compiled loops can read."""
 
-    ambient: float
+    ambient_brightness: float
     fog_density: float
 
 
@@ -37,7 +37,7 @@ class MaterialParams(NamedTuple):
     reflection_exponent: float
     highlight_exponent: float
     highlight_brightness: float
-    reflection: float
+    reflected_fraction: float
     metalness: float
     film_thickness: float
     glow_red: float
@@ -56,9 +56,9 @@ def compute_light_direction(
     light_position: Vector,
 ) -> tuple[Vector, float]:
     """Compute the direction from a point to the light source, and the distance."""
-    light_offset = vector_operators.move_point(light_position, point, -1.0)
+    light_offset = vector_operators.add_scaled_vector(light_position, point, -1.0)
     light_distance = numpy.sqrt(vector_operators.compute_dot_product(light_offset, light_offset))
-    light_direction = vector_operators.move_point((0.0, 0.0, 0.0), light_offset, 1.0 / light_distance)
+    light_direction = vector_operators.add_scaled_vector((0.0, 0.0, 0.0), light_offset, 1.0 / light_distance)
     return light_direction, light_distance
 
 
@@ -90,8 +90,8 @@ def shade_point(
     - `visible_fractions`:
         The fraction of each light source that is not blocked.
     """
-    ambient_brightness = lighting_params.ambient * openness
-    diffuse_light = (ambient_brightness, ambient_brightness, ambient_brightness)
+    arriving_brightness = lighting_params.ambient_brightness * openness
+    diffuse_light = (arriving_brightness, arriving_brightness, arriving_brightness)
     highlight_light = (0.0, 0.0, 0.0)
     mirrored_direction = vector_operators.mirror_direction(ray_direction, normal)
     for light_index in range(light_positions.shape[0]):
@@ -111,18 +111,18 @@ def shade_point(
         if cos_light_angle <= 0.0:
             continue
         cos_mirror_angle = max(vector_operators.compute_dot_product(mirrored_direction, light_direction), 0.0)
-        diffuse_light = vector_operators.move_point(
+        diffuse_light = vector_operators.add_scaled_vector(
             diffuse_light,
             light_color,
             visible_fractions[light_index] * cos_light_angle,
         )
-        highlight_light = vector_operators.move_point(
+        highlight_light = vector_operators.add_scaled_vector(
             highlight_light,
             light_color,
             visible_fractions[light_index] * material_params.highlight_brightness *
             cos_mirror_angle**material_params.highlight_exponent,
         )
-    return vector_operators.move_point(
+    return vector_operators.add_scaled_vector(
         vector_operators.multiply_vectors(highlight_light, mirror_color),
         vector_operators.multiply_vectors(diffuse_light, surface_color),
         1.0,

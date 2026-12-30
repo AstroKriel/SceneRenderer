@@ -42,12 +42,12 @@ def _ensure_light_sources_are_outside(
     for light_index, light_source in enumerate(light_sources):
         light_position = light_source.compute_position()
         for surface_index, surface in enumerate(surfaces):
-            center_distance = math.dist(light_position, surface.bounds.center)
-            if not center_distance > surface.bounds.radius:
+            center_distance = math.dist(light_position, surface.bounding_ball.center)
+            if not center_distance > surface.bounding_ball.radius:
                 raise ValueError(
-                    f"`light_sources` must be outside the `bounds` of every surface; light source {light_index} is"
-                    f" {center_distance} from the centre of the bounds of surface {surface_index}, which have a radius"
-                    f" of {surface.bounds.radius}. Give it a larger `distance`.",
+                    f"`light_sources` must be outside the `bounding_ball` of every surface; light source {light_index} is"
+                    f" {center_distance} from the centre of the ball of surface {surface_index}, which has a radius"
+                    f" of {surface.bounding_ball.radius}. Give it a larger `distance`.",
                 )
 
 

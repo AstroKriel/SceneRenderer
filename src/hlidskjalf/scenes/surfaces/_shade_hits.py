@@ -37,7 +37,7 @@ def get_material_params(
         reflection_exponent=material.reflection_exponent,
         highlight_exponent=material.highlight_exponent,
         highlight_brightness=material.highlight_brightness,
-        reflection=material.reflection,
+        reflected_fraction=material.reflected_fraction,
         metalness=material.metalness,
         film_thickness=material.film_thickness,
         glow_red=glow_red,
@@ -89,7 +89,7 @@ def shade_hits(
     light_colors: NDArray[numpy.float64],
     lighting_params: LightingParams,
     material_params: MaterialParams,
-    mirrored_fraction: float,
+    reflected_fraction: float,
     bounce_index: int,
     random_numbers: NDArray[numpy.float64],
     ray_origins: NDArray[numpy.float64],
@@ -109,7 +109,7 @@ def shade_hits(
     - `ray_indices`:
         The ray that hit each point; the arrays from `random_numbers` on hold every ray, and the ones before hold only these.
 
-    - `mirrored_fraction`:
+    - `reflected_fraction`:
         The fraction of the brightness that comes from the reflection; 0 ends the rays here.
 
     - `ray_weights`:
@@ -145,7 +145,7 @@ def shade_hits(
             mirror_color,
         )
         ## a glow needs no light source, so shadows leave it alone
-        point_color = vector_operators.move_point(
+        point_color = vector_operators.add_scaled_vector(
             point_color,
             (material_params.glow_red, material_params.glow_green, material_params.glow_blue),
             glow_strengths[point_index],
@@ -154,9 +154,9 @@ def shade_hits(
         added_color = vector_operators.multiply_vectors(ray_weight, point_color)
         for channel_index in range(3):
             ray_colors[ray_index, channel_index] += (
-                fog_transmittance * (1.0 - mirrored_fraction) * added_color[channel_index]
+                fog_transmittance * (1.0 - reflected_fraction) * added_color[channel_index]
             )
-        if mirrored_fraction > 0.0:
+        if reflected_fraction > 0.0:
             reflected_direction = _sample_reflections.sample_reflected_direction(
                 ray_direction,
                 normal,
@@ -165,13 +165,13 @@ def shade_hits(
             )
             offset = offsets[point_index]
             ## start the mirrored ray just off the surface, so that it does not hit where it left
-            reflected_origin = vector_operators.move_point(point, normal, 2.0 * offset)
+            reflected_origin = vector_operators.add_scaled_vector(point, normal, 2.0 * offset)
             start_distances[ray_index] = 10.0 * offset
             for axis_index in range(3):
                 ray_origins[ray_index, axis_index] = reflected_origin[axis_index]
                 ray_directions[ray_index, axis_index] = reflected_direction[axis_index]
                 ray_weights[ray_index, axis_index] *= (
-                    fog_transmittance * mirrored_fraction * mirror_color[axis_index]
+                    fog_transmittance * reflected_fraction * mirror_color[axis_index]
                 )
 
 

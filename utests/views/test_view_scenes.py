@@ -202,7 +202,7 @@ class TestSceneViewer(unittest.TestCase):
         scene_viewer = SceneViewer(
             GrayScene(),
             orbital_camera=make_scene_viewer().orbital_camera,
-            update_fn=waiting_scenes.pop,
+            latest_scene_fn=waiting_scenes.pop,
         )
         scene_viewer.level_index = len(PIXEL_DIVISORS) - 1
         scene_viewer.add_picture(numpy.ones((48, 64, 3)))

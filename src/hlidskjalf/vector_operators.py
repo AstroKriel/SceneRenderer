@@ -31,15 +31,15 @@ def compute_dot_product(
 
 
 @numba.njit(error_model="numpy")
-def move_point(
-    point: Vector,
-    direction: Vector,
-    distance: float,
+def add_scaled_vector(
+    base_vector: Vector,
+    added_vector: Vector,
+    scale: float,
 ) -> Vector:
     return (
-        point[0] + distance * direction[0],
-        point[1] + distance * direction[1],
-        point[2] + distance * direction[2],
+        base_vector[0] + scale * added_vector[0],
+        base_vector[1] + scale * added_vector[1],
+        base_vector[2] + scale * added_vector[2],
     )
 
 
@@ -49,7 +49,7 @@ def mirror_direction(
     normal: Vector,
 ) -> Vector:
     """Reverse the part of the direction that is along the normal."""
-    return move_point(direction, normal, -2.0 * compute_dot_product(direction, normal))
+    return add_scaled_vector(direction, normal, -2.0 * compute_dot_product(direction, normal))
 
 
 @numba.njit(error_model="numpy")

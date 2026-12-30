@@ -131,7 +131,7 @@ def describe_points(
     parallel=True,
     error_model="numpy",
 )
-def dim_light_source(
+def cast_shadow(
     points: NDArray[numpy.float64],
     normals: NDArray[numpy.float64],
     offsets: NDArray[numpy.float64],
@@ -189,7 +189,7 @@ def narrow_gaps(
         point = (points[point_index, 0], points[point_index, 1], points[point_index, 2])
         normal = (normals[point_index, 0], normals[point_index, 1], normals[point_index, 2])
         for height_index in range(heights.shape[0]):
-            raised_point = vector_operators.move_point(point, normal, heights[height_index])
+            raised_point = vector_operators.add_scaled_vector(point, normal, heights[height_index])
             gap = _block_light.compute_gap(
                 raised_point,
                 signed_distance_fn,

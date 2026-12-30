@@ -47,7 +47,7 @@ except ModuleNotFoundError as error:
 ##
 
 ## returns the scene to show from now on, or `None` if it has not changed
-UpdateFn: TypeAlias = Callable[[], Scene | None]
+LatestSceneFn: TypeAlias = Callable[[], Scene | None]
 
 ##
 ## === GLOBAL PARAMS
@@ -75,7 +75,7 @@ class SceneViewer:
 
     With `show_camera_info`, the view is written in the top left corner, and follows the mouse. With `show_performance`, the speed of the most recent pictures is written in the top right corner; a subclass can add its own lines in `describe_performance`.
 
-    For a scene that changes with time, `update_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
+    For a scene that changes with time, `latest_scene_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
 
     def __init__(
@@ -85,7 +85,7 @@ class SceneViewer:
         orbital_camera: OrbitalCamera,
         num_passes: int = 1,
         display_fn: DisplayFn | None = None,
-        update_fn: UpdateFn | None = None,
+        latest_scene_fn: LatestSceneFn | None = None,
         show_camera_info: bool = False,
         show_performance: bool = False,
         title: str = "hlidskjalf",
@@ -100,7 +100,7 @@ class SceneViewer:
         self.orbital_camera: OrbitalCamera = orbital_camera
         self.num_passes: int = num_passes
         self.display_fn: DisplayFn | None = display_fn
-        self.update_fn: UpdateFn | None = update_fn
+        self.latest_scene_fn: LatestSceneFn | None = latest_scene_fn
         self.show_camera_info: bool = show_camera_info
         self.show_performance: bool = show_performance
         self.picture_times: PictureTimes = PictureTimes()
@@ -152,9 +152,9 @@ class SceneViewer:
         self,
     ) -> None:
         """Switch to the latest scene, if there is a new one; the view and the fineness of the picture stay as they are."""
-        if self.update_fn is None:
+        if self.latest_scene_fn is None:
             return
-        scene = self.update_fn()
+        scene = self.latest_scene_fn()
         if scene is not None:
             self.scene = scene
             self._restart_average()

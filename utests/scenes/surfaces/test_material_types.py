@@ -29,7 +29,7 @@ class TestMaterial(unittest.TestCase):
     def test_settings_must_be_fractions(
         self,
     ) -> None:
-        for param_name in ["glossiness", "reflection", "metalness"]:
+        for param_name in ["glossiness", "reflected_fraction", "metalness"]:
             for value in [-0.1, 1.1]:
                 with self.assertRaisesRegex(ValueError, f"`{param_name}`"):
                     dataclasses.replace(material_types.Material(), **{param_name: value})
@@ -47,7 +47,7 @@ class TestMaterial(unittest.TestCase):
     ) -> None:
         mirror = material_types.Material(
             glossiness=1.0,
-            specular=0.4,
+            highlight_strength=0.4,
         )
         self.assertEqual(mirror.reflection_exponent, math.inf)
         self.assertAlmostEqual(mirror.highlight_exponent, material_types.SHARPEST_HIGHLIGHT_EXPONENT)
@@ -58,7 +58,7 @@ class TestMaterial(unittest.TestCase):
         materials = [
             material_types.Material(
                 glossiness=_glossiness,
-                specular=0.4,
+                highlight_strength=0.4,
             ) for _glossiness in (0.0, 0.5, 0.9, 1.0)
         ]
         for duller, glossier in itertools.pairwise(materials):

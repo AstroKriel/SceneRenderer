@@ -2,7 +2,7 @@
 """
 Look at a ray traced mirror ball in front of a backdrop: explore it in a window, save a picture of it, or save an animation that goes around it.
 
-Run it with `uv run demos/demo_mirror_ball.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `ORBITAL_CAMERA` to save it as a snapshot or an orbit, next to this script. To try another shape, edit `compute_distance`; if it is larger, also widen `bounds`.
+Run it with `uv run demos/demo_mirror_ball.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `ORBITAL_CAMERA` to save it as a snapshot or an orbit, next to this script. To try another shape, edit `compute_distance`; if it is larger, also widen `bounding_ball`.
 """
 
 ##
@@ -76,14 +76,14 @@ SCENE: SurfaceScene = SurfaceScene(
     surfaces=[
         Surface(
             signed_distance_fn=compute_distance,
-            bounds=Ball(
+            bounding_ball=Ball(
                 center=(0.0, 0.0, 0.0),
                 radius=1.1,
             ),
             ## black, so that all of the light from the ball is reflected
             material=Material(
                 color=(0.0, 0.0, 0.0),
-                reflection=0.85,
+                reflected_fraction=0.85,
             ),
         ),
     ],

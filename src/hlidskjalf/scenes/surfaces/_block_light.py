@@ -92,7 +92,7 @@ def _march_to_light(
     for _ in range(MAX_SHADOW_STEPS):
         if distance >= light_distance:
             break
-        shadow_point = vector_operators.move_point(point, light_direction, distance)
+        shadow_point = vector_operators.add_scaled_vector(point, light_direction, distance)
         gap = compute_gap(shadow_point, signed_distance_fn, signed_distance_params, center, radius)
         visible_fraction = min(visible_fraction, sharpness * gap / distance)
         gap_is_closed = gap < 0.1 * start_distance

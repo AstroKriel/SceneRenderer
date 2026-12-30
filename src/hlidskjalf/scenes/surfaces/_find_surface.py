@@ -41,7 +41,7 @@ def compute_gap_to_ball(
     radius: float,
 ) -> float:
     """Compute the distance from a point to a ball, negative inside."""
-    offset = vector_operators.move_point(point, center, -1.0)
+    offset = vector_operators.add_scaled_vector(point, center, -1.0)
     return numpy.sqrt(vector_operators.compute_dot_product(offset, offset)) - radius
 
 
@@ -53,7 +53,7 @@ def compute_ball_interval(
     radius: float,
 ) -> tuple[float, float]:
     """Compute where one ray enters and leaves a ball; the same as `compute_intersections.compute_ball_interval`, for use inside compiled loops."""
-    offset = vector_operators.move_point(ray_origin, center, -1.0)
+    offset = vector_operators.add_scaled_vector(ray_origin, center, -1.0)
     half_linear_term = vector_operators.compute_dot_product(ray_direction, offset)
     constant_term = vector_operators.compute_dot_product(offset, offset) - radius**2
     half_chord = numpy.sqrt(max(half_linear_term**2 - constant_term, 0.0))
@@ -84,7 +84,7 @@ def find_surface(
     for _ in range(MAX_SURFACE_STEPS):
         if distance >= exit_distance:
             break
-        point = vector_operators.move_point(ray_origin, ray_direction, distance)
+        point = vector_operators.add_scaled_vector(ray_origin, ray_direction, distance)
         gap = signed_distance_fn(point[0], point[1], point[2], *signed_distance_params)
         max_hit_gap = hit_tolerance * distance
         if gap < max_hit_gap:

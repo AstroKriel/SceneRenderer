@@ -21,7 +21,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## a light source is not a point, so even a perfect mirror shows a highlight a few degrees wide
 SHARPEST_HIGHLIGHT_EXPONENT: float = 300.0
-## the highlight that `specular` describes; about what a glossiness of 0.75 gives
+## the highlight that `highlight_strength` describes; about what a glossiness of 0.75 gives
 REFERENCE_HIGHLIGHT_EXPONENT: float = 30.0
 
 ##
@@ -42,10 +42,10 @@ class Material:
     - `glossiness`:
         How smooth the surface is, from 0 (rough) to 1 (a mirror); sets the size of highlights and the blur of reflections together. Below 1, each picture is noisy, and averaging many gives the right answer.
 
-    - `specular`:
+    - `highlight_strength`:
         How bright the highlights are at a glossiness of 0.75. Smoother surfaces gather the same light into smaller, brighter highlights.
 
-    - `reflection`:
+    - `reflected_fraction`:
         The fraction of the brightness that comes from the mirrored ray, between 0 and 1.
 
     - `metalness`:
@@ -60,8 +60,8 @@ class Material:
 
     color: Vector = (1.0, 1.0, 1.0)
     glossiness: float = 1.0
-    specular: float = 0.0
-    reflection: float = 0.0
+    highlight_strength: float = 0.0
+    reflected_fraction: float = 0.0
     metalness: float = 0.0
     film_thickness: float = 0.0
     glow_color: Vector = (0.0, 0.0, 0.0)
@@ -75,7 +75,7 @@ class Material:
         )
         for param_name, param_value in (
             ("glossiness", self.glossiness),
-            ("reflection", self.reflection),
+            ("reflected_fraction", self.reflected_fraction),
             ("metalness", self.metalness),
         ):
             validate_types.ensure_in_bounds(
@@ -118,7 +118,7 @@ class Material:
     ) -> float:
         """The brightness at the middle of a highlight; it changes with glossiness so that the total light does not."""
         ## the light in a highlight goes as peak / (exponent + 2)
-        return self.specular * (self.highlight_exponent + 2.0) / (REFERENCE_HIGHLIGHT_EXPONENT + 2.0)
+        return self.highlight_strength * (self.highlight_exponent + 2.0) / (REFERENCE_HIGHLIGHT_EXPONENT + 2.0)
 
 
 ## } MODULE

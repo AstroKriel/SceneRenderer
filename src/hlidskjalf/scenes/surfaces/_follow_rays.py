@@ -88,8 +88,8 @@ def _compute_openness(
             heights=heights,
             signed_distance_fn=surface.signed_distance_fn,
             signed_distance_params=surface.signed_distance_params,
-            center=surface.bounds.center,
-            radius=surface.bounds.radius,
+            center=surface.bounding_ball.center,
+            radius=surface.bounding_ball.radius,
             gaps=gaps,
         )
     total_occlusion = numpy.sum((heights - gaps) / heights, axis=1)
@@ -103,7 +103,7 @@ def _get_occlusion_distance(
     lighting: Lighting,
 ) -> float:
     if lighting.occlusion_distance is None:
-        return MAX_OCCLUSION_FRACTION * surface.bounds.radius
+        return MAX_OCCLUSION_FRACTION * surface.bounding_ball.radius
     else:
         return lighting.occlusion_distance
 
@@ -122,15 +122,15 @@ def _compute_visible_fractions(
     visible_fractions = numpy.ones((len(light_sources), points.shape[0]))
     for light_index, light_source in enumerate(light_sources):
         for surface in surfaces:
-            _measure_surfaces.dim_light_source(
+            _measure_surfaces.cast_shadow(
                 points=points,
                 normals=normals,
                 offsets=offsets,
                 light_position=light_source.compute_position(),
                 signed_distance_fn=surface.signed_distance_fn,
                 signed_distance_params=surface.signed_distance_params,
-                center=surface.bounds.center,
-                radius=surface.bounds.radius,
+                center=surface.bounding_ball.center,
+                radius=surface.bounding_ball.radius,
                 sharpness=shadow_sharpness,
                 visible_fractions=visible_fractions[light_index],
             )
@@ -180,8 +180,8 @@ def _find_nearest_hits(
             surface_index=surface_index,
             signed_distance_fn=surface.signed_distance_fn,
             signed_distance_params=surface.signed_distance_params,
-            center=surface.bounds.center,
-            radius=surface.bounds.radius,
+            center=surface.bounding_ball.center,
+            radius=surface.bounding_ball.radius,
             hit_tolerance=hit_tolerance,
             hit_distances=hit_distances,
             hit_surfaces=hit_surfaces,
@@ -200,7 +200,7 @@ def _bounce_off_surface(
     lighting: Lighting,
     light_transmittance_fn: LightTransmittanceFn | None,
     hit_tolerance: float,
-    mirrored_fraction: float,
+    reflected_fraction: float,
     bounce_index: int,
     random_numbers: FloatArray,
 ) -> None:
@@ -251,11 +251,11 @@ def _bounce_off_surface(
         light_positions=light_positions,
         light_colors=light_colors,
         lighting_params=LightingParams(
-            ambient=lighting.ambient,
+            ambient_brightness=lighting.ambient_brightness,
             fog_density=lighting.fog_density,
         ),
         material_params=_shade_hits.get_material_params(surface.material),
-        mirrored_fraction=mirrored_fraction,
+        reflected_fraction=reflected_fraction,
         bounce_index=bounce_index,
         random_numbers=random_numbers,
         ray_origins=followed_rays.origins,
@@ -320,10 +320,10 @@ def trace_rays(
             if hit_indices.size == 0:
                 continue
             if bounce_index == lighting.max_reflections:
-                mirrored_fraction = 0.0
+                reflected_fraction = 0.0
             else:
-                mirrored_fraction = surface.material.reflection
-            if mirrored_fraction > 0.0:
+                reflected_fraction = surface.material.reflected_fraction
+            if reflected_fraction > 0.0:
                 reflected_indices.append(hit_indices)
             _bounce_off_surface(
                 surface=surface,
@@ -335,7 +335,7 @@ def trace_rays(
                 lighting=lighting,
                 light_transmittance_fn=light_transmittance_fn,
                 hit_tolerance=hit_tolerance,
-                mirrored_fraction=mirrored_fraction,
+                reflected_fraction=reflected_fraction,
                 bounce_index=bounce_index,
                 random_numbers=random_numbers,
             )

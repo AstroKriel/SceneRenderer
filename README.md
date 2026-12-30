@@ -61,7 +61,7 @@ def compute_ball_distance(x, y, z):
 
 ring = Surface(
     signed_distance_fn=compute_ring_distance,
-    bounds=Ball(
+    bounding_ball=Ball(
         center=(0.0, 0.0, 0.0),
         radius=1.0,
     ),
@@ -69,11 +69,11 @@ ring = Surface(
 )
 ball = Surface(
     signed_distance_fn=compute_ball_distance,
-    bounds=Ball(
+    bounding_ball=Ball(
         center=(0.0, 0.0, 0.0),
         radius=0.5,
     ),
-    material=Material(reflection=0.8),
+    material=Material(reflected_fraction=0.8),
 )
 surface_scene = SurfaceScene(surfaces=[ring, ball])
 ```

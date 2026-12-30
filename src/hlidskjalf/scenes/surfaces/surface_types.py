@@ -78,9 +78,9 @@ class Surface:
     Fields
     ---
     - `signed_distance_fn`:
-        A signed distance function: returns the distance from a point to the surface, negative inside. Inside `bounds`, it may return less than the distance, but not more, or rays can jump over the surface.
+        A signed distance function: returns the distance from a point to the surface, negative inside. Inside `bounding_ball`, it may return less than the distance, but not more, or rays can jump over the surface.
 
-    - `bounds`:
+    - `bounding_ball`:
         A ball around the whole surface. Rays only look inside it, so it cuts off anything that sticks out.
 
     - `color_fn`:
@@ -91,7 +91,7 @@ class Surface:
     """
 
     signed_distance_fn: SignedDistanceFn
-    bounds: Ball
+    bounding_ball: Ball
     material: Material = Material()
     color_fn: ColorFn = _get_even_color
     glow_fn: GlowFn = _get_even_glow
