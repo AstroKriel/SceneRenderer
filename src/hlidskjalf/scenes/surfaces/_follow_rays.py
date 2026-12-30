@@ -289,7 +289,7 @@ def trace_rays(
     - `ray_seeds`:
         One for each ray, so that the random tilts do not depend on which thread follows it.
     """
-    num_rays = ray_directions.shape[0]
+    num_rays: int = ray_directions.shape[0]
     followed_rays = _FollowedRays(
         origins=numpy.tile(ray_origin, (num_rays, 1)),
         directions=numpy.array(ray_directions, order="C"),  # a copy, because reflections change it
