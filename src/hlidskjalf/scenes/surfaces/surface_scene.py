@@ -95,7 +95,8 @@ class SurfaceScene:
         ## copies that cannot change, so that the checks below stay true
         object.__setattr__(self, "surfaces", tuple(self.surfaces))
         object.__setattr__(self, "light_sources", tuple(self.light_sources))
-        if len(self.surfaces) == 0:
+        num_surfaces = len(self.surfaces)
+        if num_surfaces == 0:
             raise ValueError("`surfaces` must hold at least one surface.")
         if not self.hit_tolerance > 0.0:
             raise ValueError(f"`hit_tolerance` must be positive; got {self.hit_tolerance}.")

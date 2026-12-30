@@ -56,14 +56,10 @@ def compute_light_direction(
     light_position: Vector,
 ) -> tuple[Vector, float]:
     """Compute the direction from a point to the light source, and the distance."""
-    to_light = vector_operators.move_point(light_position, point, -1.0)
-    light_distance = numpy.sqrt(
-        vector_operators.compute_dot(
-            to_light,
-            to_light,
-        ),
-    )
-    return vector_operators.move_point((0.0, 0.0, 0.0), to_light, 1.0 / light_distance), light_distance
+    light_offset = vector_operators.move_point(light_position, point, -1.0)
+    light_distance = numpy.sqrt(vector_operators.compute_dot(light_offset, light_offset))
+    light_direction = vector_operators.move_point((0.0, 0.0, 0.0), light_offset, 1.0 / light_distance)
+    return light_direction, light_distance
 
 
 @numba.njit(error_model="numpy")

@@ -84,7 +84,8 @@ def save_animation(
         Image.fromarray(numpy.round(255.0 * numpy.clip(_picture, 0.0, 1.0)).astype(numpy.uint8))
         for _picture in pictures
     ]
-    if len(frames) == 0:
+    num_frames = len(frames)
+    if num_frames == 0:
         raise ValueError("`pictures` must hold at least one picture.")
     file_path.parent.mkdir(
         parents=True,
@@ -94,7 +95,7 @@ def save_animation(
         file_path,
         save_all=True,
         append_images=frames[1:],
-        duration=1000.0 * num_seconds / len(frames),
+        duration=1000.0 * num_seconds / num_frames,
         loop=0,  # forever
     )
 

@@ -54,10 +54,10 @@ def compute_ball_interval(
 ) -> tuple[float, float]:
     """Compute where one ray enters and leaves a ball; the same as `compute_intersections.compute_ball_interval`, for use inside compiled loops."""
     offset = vector_operators.move_point(ray_origin, center, -1.0)
-    half_b = vector_operators.compute_dot(ray_direction, offset)
-    c = vector_operators.compute_dot(offset, offset) - radius**2
-    half_chord = numpy.sqrt(max(half_b**2 - c, 0.0))
-    return max(-half_b - half_chord, 0.0), max(-half_b + half_chord, 0.0)
+    half_linear_term = vector_operators.compute_dot(ray_direction, offset)
+    constant_term = vector_operators.compute_dot(offset, offset) - radius**2
+    half_chord = numpy.sqrt(max(half_linear_term**2 - constant_term, 0.0))
+    return max(-half_linear_term - half_chord, 0.0), max(-half_linear_term + half_chord, 0.0)
 
 
 ##
@@ -86,7 +86,8 @@ def find_surface(
             break
         point = vector_operators.move_point(ray_origin, ray_direction, distance)
         gap = signed_distance_fn(point[0], point[1], point[2], *signed_distance_params)
-        if gap < hit_tolerance * distance:
+        max_hit_gap = hit_tolerance * distance
+        if gap < max_hit_gap:
             return distance
         distance += gap
     return -1.0
@@ -116,7 +117,8 @@ def estimate_normal(
     slope_magn = numpy.sqrt(slope_x**2 + slope_y**2 + slope_z**2)
     if slope_magn == 0.0:
         return (0.0, 0.0, 1.0)
-    return (slope_x / slope_magn, slope_y / slope_magn, slope_z / slope_magn)
+    else:
+        return (slope_x / slope_magn, slope_y / slope_magn, slope_z / slope_magn)
 
 
 ## } MODULE

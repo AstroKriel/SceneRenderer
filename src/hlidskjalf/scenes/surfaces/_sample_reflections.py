@@ -81,13 +81,16 @@ def sample_reflected_direction(
     The spread is the shape of a Phong highlight, so averaging many samples blurs the reflection by as much as the highlight.
     """
     mirrored_direction = vector_operators.mirror_direction(ray_direction, normal)
-    if numpy.isinf(exponent):
+    surface_is_mirror = numpy.isinf(exponent)
+    if surface_is_mirror:
         return mirrored_direction
-    reflected_direction = _tilt_direction(mirrored_direction, exponent, random_pair)
-    ## a wide tilt can point into the surface; flip it back out
-    if vector_operators.compute_dot(reflected_direction, normal) < 0.0:
-        reflected_direction = vector_operators.mirror_direction(reflected_direction, normal)
-    return reflected_direction
+    else:
+        reflected_direction = _tilt_direction(mirrored_direction, exponent, random_pair)
+        cos_normal_angle = vector_operators.compute_dot(reflected_direction, normal)
+        ## a wide tilt can point into the surface; flip it back out
+        if cos_normal_angle < 0.0:
+            reflected_direction = vector_operators.mirror_direction(reflected_direction, normal)
+        return reflected_direction
 
 
 ## } MODULE

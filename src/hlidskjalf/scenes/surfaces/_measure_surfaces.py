@@ -149,8 +149,9 @@ def dim_light_source(
         normal = (normals[point_index, 0], normals[point_index, 1], normals[point_index, 2])
         light_direction, light_distance = _shade_surface.compute_light_direction(point, light_position)
         ## a point that faces away from the light, or is already in shadow, cannot get darker
-        faces_light = vector_operators.compute_dot(normal, light_direction) > 0.0
-        if faces_light and visible_fractions[point_index] > 0.0:
+        cos_light_angle = vector_operators.compute_dot(normal, light_direction)
+        point_is_lit = visible_fractions[point_index] > 0.0
+        if cos_light_angle > 0.0 and point_is_lit:
             visible_fraction = _block_light.compute_visible_fraction(
                 point,
                 light_direction,
@@ -188,8 +189,14 @@ def narrow_gaps(
         point = (points[point_index, 0], points[point_index, 1], points[point_index, 2])
         normal = (normals[point_index, 0], normals[point_index, 1], normals[point_index, 2])
         for height_index in range(heights.shape[0]):
-            place = vector_operators.move_point(point, normal, heights[height_index])
-            gap = _block_light.compute_gap(place, signed_distance_fn, signed_distance_params, center, radius)
+            raised_point = vector_operators.move_point(point, normal, heights[height_index])
+            gap = _block_light.compute_gap(
+                raised_point,
+                signed_distance_fn,
+                signed_distance_params,
+                center,
+                radius,
+            )
             gaps[point_index, height_index] = min(gaps[point_index, height_index], gap)
 
 

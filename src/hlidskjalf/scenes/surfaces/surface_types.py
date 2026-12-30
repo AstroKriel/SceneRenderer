@@ -57,11 +57,11 @@ def _get_even_glow(
 
 def _ensure_fn_is_compiled(
     *,
-    fn: Callable[..., Any],
+    surface_fn: Callable[..., Any],
     param_name: str,
 ) -> None:
-    fn_is_compiled = numba_extending.is_jitted(fn)
-    if not fn_is_compiled:
+    surface_fn_is_compiled = numba_extending.is_jitted(surface_fn)
+    if not surface_fn_is_compiled:
         raise TypeError(f"`{param_name}` must be compiled; put `@numba.njit` on the line above its definition.")
 
 
@@ -102,13 +102,13 @@ class Surface:
     def __post_init__(
         self,
     ) -> None:
-        for param_name, fn in (
+        for param_name, surface_fn in (
             ("signed_distance_fn", self.signed_distance_fn),
             ("color_fn", self.color_fn),
             ("glow_fn", self.glow_fn),
         ):
             _ensure_fn_is_compiled(
-                fn=fn,
+                surface_fn=surface_fn,
                 param_name=param_name,
             )
 

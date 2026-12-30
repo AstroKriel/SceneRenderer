@@ -120,9 +120,9 @@ class TestBackdropNoise(unittest.TestCase):
                     noise=BackdropNoise(
                         width=width,
                         strength=0.1,
-                        seed=seed,
+                        seed=_seed,
                     ),
-                ) for seed in range(4000)
+                ) for _seed in range(4000)
             ],
         )
         deviations = (samples - 1.0) / 0.1

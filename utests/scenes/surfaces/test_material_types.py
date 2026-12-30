@@ -57,9 +57,9 @@ class TestMaterial(unittest.TestCase):
     ) -> None:
         materials = [
             material_types.Material(
-                glossiness=glossiness,
+                glossiness=_glossiness,
                 specular=0.4,
-            ) for glossiness in (0.0, 0.5, 0.9, 1.0)
+            ) for _glossiness in (0.0, 0.5, 0.9, 1.0)
         ]
         for duller, glossier in itertools.pairwise(materials):
             self.assertLess(duller.reflection_exponent, glossier.reflection_exponent)

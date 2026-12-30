@@ -200,9 +200,9 @@ def compute_ground_colors(
     return numpy.array(
         [
             scene.compute_ray_colors(
-                ray_origin=numpy.array([x, 0.0, 0.1]),
+                ray_origin=numpy.array([_position_x, 0.0, 0.1]),
                 ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
-            )[0] for x in (0.0, 3.0)
+            )[0] for _position_x in (0.0, 3.0)
         ],
     )
 
@@ -214,9 +214,9 @@ def compute_colors_on_both_sides(
     return numpy.concatenate(
         [
             scene.compute_ray_colors(
-                ray_origin=numpy.array([CENTER[0] + offset_x, -6.0, CENTER[2]]),
+                ray_origin=numpy.array([CENTER[0] + _offset_x, -6.0, CENTER[2]]),
                 ray_directions=numpy.array([[0.0, 1.0, 0.0]]),
-            ) for offset_x in (-0.5, 0.5)
+            ) for _offset_x in (-0.5, 0.5)
         ],
     )
 
@@ -426,9 +426,9 @@ class TestSurfaceScene_Light(unittest.TestCase):
                             ),
                         ),
                     ],
-                    light_sources=[light_source],
+                    light_sources=[_light_source],
                 ),
-            ) for light_source in (
+            ) for _light_source in (
                 LightSource(elevation=0.0),
                 LightSource(
                     elevation=0.0,
@@ -567,13 +567,13 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
                 lighting=NO_AMBIENT,
                 backdrop=WHITE_BACKDROP,
             )
-            for x, expected_color in [
+            for position_x, expected_color in [
                 (0.0, (1.0, 0.0, 0.0)),
                 (2.0, (0.0, 1.0, 0.0)),
                 (9.0, (1.0, 1.0, 1.0)),
             ]:
                 ray_colors = scene.compute_ray_colors(
-                    ray_origin=numpy.array([x, 0.0, 6.0]),
+                    ray_origin=numpy.array([position_x, 0.0, 6.0]),
                     ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
                 )
                 numpy.testing.assert_allclose(ray_colors, [expected_color])
@@ -586,10 +586,14 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
             height=0.0,
             radius=5.0,
         )
+        small_roof = make_level_surface(
+            height=20.0,
+            radius=1.0,
+        )
         for surfaces, expected_brightness in [
             ([ground], (0.8, 0.8)),
             ([ground, make_quartic_surface(center_z=20.0)], (0.0, 0.8)),
-            ([ground, make_level_surface(height=20.0, radius=1.0)], (0.0, 0.8)),
+            ([ground, small_roof], (0.0, 0.8)),
         ]:
             numpy.testing.assert_allclose(
                 compute_ground_colors(
@@ -712,9 +716,9 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
         )
         colors = [
             scene.compute_ray_colors(
-                ray_origin=numpy.array([x, 0.0, 0.1]),
+                ray_origin=numpy.array([_position_x, 0.0, 0.1]),
                 ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
-            )[0] for x in (0.0, 3.0)
+            )[0] for _position_x in (0.0, 3.0)
         ]
         numpy.testing.assert_allclose(
             colors,

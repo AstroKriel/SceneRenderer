@@ -90,7 +90,7 @@ def _explore_scene(
 ) -> OrbitCamera:
     ## imported here, because the other views should work without `pygame`
     from hlidskjalf.views import view_scenes
-    viewer = view_scenes.SceneViewer(
+    scene_viewer = view_scenes.SceneViewer(
         scene,
         camera=camera,
         num_passes=num_passes,
@@ -99,8 +99,8 @@ def _explore_scene(
         show_performance=show_performance,
         title=title,
     )
-    viewer.run()
-    return viewer.camera
+    scene_viewer.run()
+    return scene_viewer.camera
 
 
 def show_scene(

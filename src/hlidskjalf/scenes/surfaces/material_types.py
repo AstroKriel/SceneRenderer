@@ -73,13 +73,13 @@ class Material:
             color=self.color,
             param_name="color",
         )
-        for param_name, value in (
+        for param_name, param_value in (
             ("glossiness", self.glossiness),
             ("reflection", self.reflection),
             ("metalness", self.metalness),
         ):
             validate_types.ensure_in_bounds(
-                param=value,
+                param=param_value,
                 param_name=param_name,
                 min_value=0.0,
                 max_value=1.0,

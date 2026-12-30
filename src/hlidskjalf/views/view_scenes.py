@@ -126,7 +126,8 @@ class SceneViewer:
         num_pixels = self.camera.num_pixels_x * self.camera.num_pixels_z
         for level_index in reversed(range(len(PIXEL_DIVISORS))):
             num_rays = num_pixels / PIXEL_DIVISORS[level_index]**2
-            if num_rays * self.seconds_per_ray <= MAX_MOVING_SECONDS:
+            expected_seconds = num_rays * self.seconds_per_ray
+            if expected_seconds <= MAX_MOVING_SECONDS:
                 return level_index
         return 0
 
@@ -156,6 +157,31 @@ class SceneViewer:
             self.scene = scene
             self._restart_average()
 
+    def _handle_mouse_motion(
+        self,
+        event: pygame.event.Event,
+    ) -> None:
+        """Rotate or pan the camera while a button is held; otherwise, moving the mouse does nothing."""
+        left_button_is_held, _, right_button_is_held = event.buttons
+        drag_right = event.rel[0] / self.camera.num_pixels_z
+        drag_down = event.rel[1] / self.camera.num_pixels_z
+        if left_button_is_held:
+            self._move_to(
+                move_camera.rotate_camera(
+                    self.camera,
+                    drag_right=drag_right,
+                    drag_down=drag_down,
+                ),
+            )
+        elif right_button_is_held:
+            self._move_to(
+                move_camera.pan_camera(
+                    self.camera,
+                    drag_right=drag_right,
+                    drag_down=drag_down,
+                ),
+            )
+
     def handle_event(
         self,
         event: pygame.event.Event,
@@ -165,22 +191,8 @@ class SceneViewer:
             self.is_open = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self.is_open = False
-        elif event.type == pygame.MOUSEMOTION and event.buttons[0]:
-            self._move_to(
-                move_camera.rotate_camera(
-                    self.camera,
-                    drag_right=event.rel[0] / self.camera.num_pixels_z,
-                    drag_down=event.rel[1] / self.camera.num_pixels_z,
-                ),
-            )
-        elif event.type == pygame.MOUSEMOTION and event.buttons[2]:
-            self._move_to(
-                move_camera.pan_camera(
-                    self.camera,
-                    drag_right=event.rel[0] / self.camera.num_pixels_z,
-                    drag_down=event.rel[1] / self.camera.num_pixels_z,
-                ),
-            )
+        elif event.type == pygame.MOUSEMOTION:
+            self._handle_mouse_motion(event)
         elif event.type == pygame.MOUSEWHEEL:
             self._move_to(
                 move_camera.zoom_camera(
@@ -241,12 +253,14 @@ class SceneViewer:
         picture: FloatArray,
     ) -> FloatArray:
         """Record that a picture is done, and return what to show: the picture itself, or the average of the full ones so far."""
-        if self.level_index < len(PIXEL_DIVISORS) - 1:
+        picture_is_coarse = self.level_index < len(PIXEL_DIVISORS) - 1
+        if picture_is_coarse:
             self.level_index += 1
             return picture
-        self.summed_picture += picture
-        self.num_averaged += 1
-        return self.summed_picture / self.num_averaged
+        else:
+            self.summed_picture += picture
+            self.num_averaged += 1
+            return self.summed_picture / self.num_averaged
 
     def describe_performance(
         self,
@@ -290,7 +304,8 @@ class SceneViewer:
         window: pygame.Surface,
     ) -> None:
         values = self.describe_performance()
-        if len(values) == 0:
+        num_values = len(values)
+        if num_values == 0:
             return
         self._add_panel(
             window=window,
@@ -312,12 +327,7 @@ class SceneViewer:
             picture = self.display_fn(picture)
         pixel_values = (255.0 * numpy.clip(picture, 0.0, 1.0)).astype(numpy.uint8)
         ## pygame puts the horizontal axis first
-        surface = pygame.surfarray.make_surface(
-            pixel_values.swapaxes(
-                0,
-                1,
-            ),
-        )
+        surface = pygame.surfarray.make_surface(pixel_values.swapaxes(0, 1))
         pygame.transform.smoothscale(surface, window.get_size(), window)
         ## added after scaling, so that the text stays sharp while the picture is coarse
         if self.show_camera_info:
