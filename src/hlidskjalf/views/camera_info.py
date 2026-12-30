@@ -9,28 +9,11 @@ import math
 
 ## third-party
 import numpy
-from matplotlib import font_manager
 from numpy.typing import NDArray
-from PIL import (
-    Image,
-    ImageDraw,
-    ImageFont,
-)
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitCamera
-
-##
-## === GLOBAL PARAMS
-##
-
-## black on a pale panel can be read on any backdrop
-TEXT_COLOR: tuple[int, int, int, int] = (0, 0, 0, 255)
-PANEL_COLOR: tuple[int, int, int, int] = (255, 255, 255, 190)
-## the text shrinks with the picture, down to the smallest size that can be read
-MIN_FONT_SIZE: float = 8.0
-FONT_SIZES_PER_WIDTH: float = 60.0
-FONT_SIZES_PER_HEIGHT: float = 45.0
+from hlidskjalf.views import draw_panels
 
 ##
 ## === TEXT
@@ -93,39 +76,11 @@ def draw_camera_panel(
     camera: OrbitCamera,
 ) -> NDArray[numpy.uint8]:
     """Draw the view as text on a small panel, sized for the camera's pictures; shape (num_rows, num_cols, 4), with the opacity last."""
-    values = format_camera(camera)
-    name_width = max(len(_name) for _name in values)
-    text = "\n".join(f"{_name:<{name_width}} = {_value}" for _name, _value in values.items())
-    font_size = max(
-        MIN_FONT_SIZE,
-        min(
-            camera.num_pixels_x / FONT_SIZES_PER_WIDTH,
-            camera.num_pixels_z / FONT_SIZES_PER_HEIGHT,
-        ),
+    return draw_panels.draw_text_panel(
+        format_camera(camera),
+        num_pixels_x=camera.num_pixels_x,
+        num_pixels_z=camera.num_pixels_z,
     )
-    ## matplotlib brings this font along, so the text looks the same on every computer
-    font = ImageFont.truetype(
-        font_manager.findfont("DejaVu Sans Mono"),
-        size=font_size,
-    )
-    margin = 0.6 * font_size
-    _, _, text_right, text_bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).multiline_textbbox(
-        (margin, margin),
-        text,
-        font=font,
-    )
-    panel = Image.new(
-        mode="RGBA",
-        size=(math.ceil(text_right + margin), math.ceil(text_bottom + margin)),
-        color=PANEL_COLOR,
-    )
-    ImageDraw.Draw(panel).multiline_text(
-        (margin, margin),
-        text,
-        font=font,
-        fill=TEXT_COLOR,
-    )
-    return numpy.asarray(panel)
 
 
 def add_camera_info(

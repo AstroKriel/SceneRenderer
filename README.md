@@ -146,7 +146,7 @@ choose_view.show_scene(
 )
 ```
 
-`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top left corner.
+`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top left corner. `show_performance` writes how long a picture takes to draw, and how many appear per second, in the top right corner of the window.
 
 ### Showing your own scene
 

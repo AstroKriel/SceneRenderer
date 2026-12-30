@@ -131,6 +131,24 @@ class TestSceneViewer(unittest.TestCase):
         self.assertTrue(numpy.all(windows[0][-1] == 0))
         self.assertTrue(numpy.any(windows[0] != windows[1]))
 
+    def test_performance_is_shown_on_the_right_once_measured(
+        self,
+    ) -> None:
+        viewer = make_viewer()
+        window = pygame.Surface((400, 300))
+        viewer._add_performance(window)
+        self.assertTrue(numpy.all(pygame.surfarray.array3d(window) == 0))
+        viewer.picture_times.add_picture(
+            num_pixels_x=64,
+            num_pixels_z=48,
+            start_seconds=0.0,
+            stop_seconds=0.1,
+        )
+        viewer._add_performance(window)
+        pixel_values = pygame.surfarray.array3d(window)
+        self.assertTrue(numpy.all(pixel_values[-1, 0] > 0))
+        self.assertTrue(numpy.all(pixel_values[0] == 0))
+
     def test_slow_scene_moves_with_coarse_pictures(
         self,
     ) -> None:
