@@ -13,7 +13,7 @@ from heimdall import validate_types
 
 ## local
 from hlidskjalf import create_camera_rays
-from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.scene_types import OrbitalCamera
 
 ##
 ## === GLOBAL PARAMS
@@ -29,66 +29,66 @@ ZOOM_PER_NOTCH: float = 0.9
 
 
 def rotate_camera(
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     *,
     drag_right: float,
     drag_down: float,
-) -> OrbitCamera:
+) -> OrbitalCamera:
     """
     Move the camera so that the near side of the scene follows the mouse; stop when looking straight up or down.
 
     Drags are fractions of the window height, so they feel the same in a window of any size.
     """
-    elevation = camera.elevation + drag_down * RADIANS_PER_HEIGHT
+    elevation = orbital_camera.elevation + drag_down * RADIANS_PER_HEIGHT
     return dataclasses.replace(
-        camera,
-        azimuth=camera.azimuth - drag_right * RADIANS_PER_HEIGHT,
+        orbital_camera,
+        azimuth=orbital_camera.azimuth - drag_right * RADIANS_PER_HEIGHT,
         elevation=min(max(elevation, -0.5 * math.pi), 0.5 * math.pi),
     )
 
 
 def pan_camera(
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     *,
     drag_right: float,
     drag_down: float,
-) -> OrbitCamera:
+) -> OrbitalCamera:
     """
     Slide the camera and its target sideways, so that whatever is as far away as the target stays under the mouse.
 
     Drags are fractions of the window height, as in `rotate_camera`.
     """
-    right, _, up = create_camera_rays.compute_camera_axes(camera)
+    right, _, up = create_camera_rays.compute_camera_axes(orbital_camera)
     ## how much of the scene fits in the height of the window, at the distance of the target
-    view_height = 2.0 * camera.distance * math.tan(0.5 * camera.field_of_view)
+    view_height = 2.0 * orbital_camera.distance * math.tan(0.5 * orbital_camera.field_of_view)
     shift = view_height * (drag_down * up - drag_right * right)
     return dataclasses.replace(
-        camera,
+        orbital_camera,
         target=(
-            camera.target[0] + float(shift[0]),
-            camera.target[1] + float(shift[1]),
-            camera.target[2] + float(shift[2]),
+            orbital_camera.target[0] + float(shift[0]),
+            orbital_camera.target[1] + float(shift[1]),
+            orbital_camera.target[2] + float(shift[2]),
         ),
     )
 
 
 def zoom_camera(
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     *,
     num_notches: float,
-) -> OrbitCamera:
+) -> OrbitalCamera:
     """Move the camera closer for positive notches of the mouse wheel, and away for negative ones."""
     return dataclasses.replace(
-        camera,
-        distance=camera.distance * ZOOM_PER_NOTCH**num_notches,
+        orbital_camera,
+        distance=orbital_camera.distance * ZOOM_PER_NOTCH**num_notches,
     )
 
 
 def create_orbit_cameras(
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     *,
     num_frames: int,
-) -> list[OrbitCamera]:
+) -> list[OrbitalCamera]:
     """Spread cameras evenly over one full circle around the target, starting from the given one."""
     validate_types.ensure_finite_int(
         param=num_frames,
@@ -98,22 +98,22 @@ def create_orbit_cameras(
     )
     return [
         dataclasses.replace(
-            camera,
-            azimuth=camera.azimuth + 2.0 * math.pi * _frame_index / num_frames,
+            orbital_camera,
+            azimuth=orbital_camera.azimuth + 2.0 * math.pi * _frame_index / num_frames,
         ) for _frame_index in range(num_frames)
     ]
 
 
 def coarsen_camera(
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     *,
     pixel_divisor: int,
-) -> OrbitCamera:
+) -> OrbitalCamera:
     """Keep the view, but use fewer and larger pixels."""
     return dataclasses.replace(
-        camera,
-        num_pixels_x=max(camera.num_pixels_x // pixel_divisor, 1),
-        num_pixels_z=max(camera.num_pixels_z // pixel_divisor, 1),
+        orbital_camera,
+        num_pixels_x=max(orbital_camera.num_pixels_x // pixel_divisor, 1),
+        num_pixels_z=max(orbital_camera.num_pixels_z // pixel_divisor, 1),
     )
 
 

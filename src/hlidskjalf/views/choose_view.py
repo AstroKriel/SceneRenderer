@@ -15,7 +15,7 @@ from heimdall import validate_enums
 from hlidskjalf.scene_types import (
     DisplayFn,
     FloatArray,
-    OrbitCamera,
+    OrbitalCamera,
     Scene,
 )
 from hlidskjalf.views import (
@@ -58,14 +58,14 @@ def resolve_view(
 def _render_finished_picture(
     *,
     scene: Scene,
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     num_passes: int,
     display_fn: DisplayFn | None,
     show_camera_info: bool,
 ) -> FloatArray:
     picture = render_pictures.render_picture(
         scene,
-        camera=camera,
+        orbital_camera=orbital_camera,
         num_passes=num_passes,
     )
     if display_fn is not None:
@@ -73,7 +73,7 @@ def _render_finished_picture(
     if show_camera_info:
         picture = camera_info.add_camera_info(
             picture,
-            camera=camera,
+            orbital_camera=orbital_camera,
         )
     return picture
 
@@ -81,18 +81,18 @@ def _render_finished_picture(
 def _explore_scene(
     *,
     scene: Scene,
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     title: str,
     num_passes: int,
     display_fn: DisplayFn | None,
     show_camera_info: bool,
     show_performance: bool,
-) -> OrbitCamera:
+) -> OrbitalCamera:
     ## imported here, because the other views should work without `pygame`
     from hlidskjalf.views import view_scenes
     scene_viewer = view_scenes.SceneViewer(
         scene,
-        camera=camera,
+        orbital_camera=orbital_camera,
         num_passes=num_passes,
         display_fn=display_fn,
         show_camera_info=show_camera_info,
@@ -100,13 +100,13 @@ def _explore_scene(
         title=title,
     )
     scene_viewer.run()
-    return scene_viewer.camera
+    return scene_viewer.orbital_camera
 
 
 def show_scene(
     scene: Scene,
     *,
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     view: str | Views,
     output_dir: Path,
     scene_name: str,
@@ -116,9 +116,9 @@ def show_scene(
     show_performance: bool = False,
     num_orbit_frames: int = 36,
     orbit_seconds: float = 4.8,
-) -> OrbitCamera:
+) -> OrbitalCamera:
     """
-    Show the scene in the chosen way, and return the camera as it was left: where the window closed, or else `camera`.
+    Show the scene in the chosen way, and return the camera as it was left: where the window closed, or else `orbital_camera`.
 
     Parameters
     ---
@@ -138,25 +138,25 @@ def show_scene(
         Write how quickly pictures are drawn in the top right corner of the window; the other views ignore it.
 
     - `num_orbit_frames`, `orbit_seconds`:
-        Only used by an orbit, which starts at the azimuth of `camera`.
+        Only used by an orbit, which starts at the azimuth of `orbital_camera`.
     """
     resolved_view = resolve_view(view)
     if resolved_view is Views.SNAPSHOT:
         render_pictures.save_picture(
             _render_finished_picture(
                 scene=scene,
-                camera=camera,
+                orbital_camera=orbital_camera,
                 num_passes=num_passes,
                 display_fn=display_fn,
                 show_camera_info=show_camera_info,
             ),
             file_path=output_dir / f"{scene_name}.png",
         )
-        return camera
+        return orbital_camera
     elif resolved_view is Views.INTERACTIVE:
         return _explore_scene(
             scene=scene,
-            camera=camera,
+            orbital_camera=orbital_camera,
             title=scene_name,
             num_passes=num_passes,
             display_fn=display_fn,
@@ -165,23 +165,23 @@ def show_scene(
         )
     elif resolved_view is Views.ORBIT:
         orbit_cameras = move_camera.create_orbit_cameras(
-            camera,
+            orbital_camera,
             num_frames=num_orbit_frames,
         )
         render_pictures.save_animation(
             (
                 _render_finished_picture(
                     scene=scene,
-                    camera=_camera,
+                    orbital_camera=_orbital_camera,
                     num_passes=num_passes,
                     display_fn=display_fn,
                     show_camera_info=show_camera_info,
-                ) for _camera in orbit_cameras
+                ) for _orbital_camera in orbit_cameras
             ),
             file_path=output_dir / f"{scene_name}_orbit.gif",
             num_seconds=orbit_seconds,
         )
-        return camera
+        return orbital_camera
     else:
         raise ValueError(f"nothing is wired up for the `{resolved_view.value}` view.")
 

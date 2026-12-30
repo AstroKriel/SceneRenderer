@@ -22,7 +22,7 @@ from hlidskjalf.backdrop import (
 from hlidskjalf.scene_types import (
     Ball,
     FloatArray,
-    OrbitCamera,
+    OrbitalCamera,
 )
 from hlidskjalf.scenes.surfaces.light_types import Lighting, LightSource
 from hlidskjalf.scenes.surfaces.material_types import Material
@@ -137,8 +137,8 @@ def make_camera(
     *,
     azimuth: float,
     elevation: float,
-) -> OrbitCamera:
-    return OrbitCamera(
+) -> OrbitalCamera:
+    return OrbitalCamera(
         target=CENTER,
         distance=5.0,
         azimuth=azimuth,
@@ -251,12 +251,12 @@ class TestSurfaceScene_Mirror(unittest.TestCase):
             hit_tolerance=1e-6,
         )
         for azimuth, elevation in [(0.0, 0.0), (1.1, 0.4), (4.0, -1.2)]:
-            camera = make_camera(
+            orbital_camera = make_camera(
                 azimuth=azimuth,
                 elevation=elevation,
             )
-            ray_origin = create_camera_rays.compute_camera_position(camera)
-            ray_directions = create_camera_rays.create_camera_rays(camera)
+            ray_origin = create_camera_rays.compute_camera_position(orbital_camera)
+            ray_directions = create_camera_rays.create_camera_rays(orbital_camera)
             offset = numpy.array(CENTER) - ray_origin
             ## from the centre of the ball to the closest point of each ray
             closest_offsets = (ray_directions @ offset)[:, numpy.newaxis] * ray_directions - offset

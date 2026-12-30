@@ -19,7 +19,7 @@ from matplotlib import image as mpl_image
 from PIL import Image
 
 ## local
-from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.scene_types import FloatArray, OrbitalCamera
 from hlidskjalf.views import (
     camera_info,
     choose_view,
@@ -31,7 +31,7 @@ from hlidskjalf.views.choose_view import Views
 ## === HELPERS
 ##
 
-CAMERA: OrbitCamera = OrbitCamera(
+ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
     target=(0.0, 0.0, 0.0),
     distance=2.0,
     azimuth=0.5,
@@ -59,10 +59,10 @@ def save_view(
     view: str | Views,
     output_dir: Path,
     show_camera_info: bool,
-) -> OrbitCamera:
+) -> OrbitalCamera:
     return choose_view.show_scene(
         DirectionScene(),
-        camera=CAMERA,
+        orbital_camera=ORBITAL_CAMERA,
         view=view,
         output_dir=output_dir,
         scene_name="scene",
@@ -93,15 +93,15 @@ class TestShowScene(unittest.TestCase):
         pictures: list[FloatArray] = []
         for show_camera_info in (False, True):
             with tempfile.TemporaryDirectory() as output_dir:
-                last_camera = save_view(
+                last_orbital_camera = save_view(
                     view="snapshot",
                     output_dir=Path(output_dir),
                     show_camera_info=show_camera_info,
                 )
                 pictures.append(mpl_image.imread(Path(output_dir) / "scene.png"))
-            self.assertEqual(last_camera, CAMERA)
+            self.assertEqual(last_orbital_camera, ORBITAL_CAMERA)
         is_changed = numpy.any(pictures[0] != pictures[1], axis=-1)
-        num_rows, num_cols, _ = camera_info.draw_camera_panel(CAMERA).shape
+        num_rows, num_cols, _ = camera_info.draw_camera_panel(ORBITAL_CAMERA).shape
         self.assertTrue(is_changed[0, 0])
         self.assertFalse(numpy.any(is_changed[num_rows:]))
         self.assertFalse(numpy.any(is_changed[:, num_cols:]))
@@ -118,8 +118,8 @@ class TestShowScene(unittest.TestCase):
             with Image.open(Path(output_dir) / "scene_orbit.gif") as animation:
                 self.assertEqual(getattr(animation, "n_frames"), 4)
         azimuths = [
-            _camera.azimuth for _camera in move_camera.create_orbit_cameras(
-                CAMERA,
+            _orbital_camera.azimuth for _orbital_camera in move_camera.create_orbit_cameras(
+                ORBITAL_CAMERA,
                 num_frames=4,
             )
         ]
@@ -150,21 +150,21 @@ class TestFormatCamera(unittest.TestCase):
     ) -> None:
         for length_unit in (1e-20, 1.0, 3e18):
             with self.subTest(length_unit=length_unit):
-                camera = dataclasses.replace(
-                    CAMERA,
+                orbital_camera = dataclasses.replace(
+                    ORBITAL_CAMERA,
                     target=(0.12 * length_unit, -0.3 * length_unit, 1e-17 * length_unit),
                     distance=2.349 * length_unit,
                 )
-                values = {_name: eval(_text) for _name, _text in camera_info.format_camera(camera).items()}
-                pasted_camera = dataclasses.replace(camera, **values)
+                values = {_name: eval(_text) for _name, _text in camera_info.format_camera(orbital_camera).items()}
+                pasted_orbital_camera = dataclasses.replace(orbital_camera, **values)
                 numpy.testing.assert_allclose(
-                    pasted_camera.target,
-                    camera.target,
+                    pasted_orbital_camera.target,
+                    orbital_camera.target,
                     rtol=0.0,
-                    atol=1e-3 * camera.distance,
+                    atol=1e-3 * orbital_camera.distance,
                 )
-                self.assertAlmostEqual(pasted_camera.distance / camera.distance, 1.0, places=3)
-                self.assertEqual(pasted_camera.azimuth, camera.azimuth)
+                self.assertAlmostEqual(pasted_orbital_camera.distance / orbital_camera.distance, 1.0, places=3)
+                self.assertEqual(pasted_orbital_camera.azimuth, orbital_camera.azimuth)
 
 
 ##

@@ -13,7 +13,7 @@ import numpy
 
 ## local
 from hlidskjalf import create_camera_rays
-from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.scene_types import OrbitalCamera
 
 ##
 ## === HELPERS
@@ -26,8 +26,8 @@ def make_camera(
     elevation: float = 0.0,
     num_pixels_x: int = 2,
     num_pixels_z: int = 2,
-) -> OrbitCamera:
-    return OrbitCamera(
+) -> OrbitalCamera:
+    return OrbitalCamera(
         target=(1.0, 2.0, 3.0),
         distance=5.0,
         azimuth=azimuth,
@@ -48,17 +48,17 @@ class TestCameraPosition(unittest.TestCase):
     def _check_position(
         self,
         *,
-        camera: OrbitCamera,
+        orbital_camera: OrbitalCamera,
         expected: list[float],
     ) -> None:
-        camera_position = create_camera_rays.compute_camera_position(camera)
+        camera_position = create_camera_rays.compute_camera_position(orbital_camera)
         numpy.testing.assert_allclose(camera_position, expected, atol=1e-12)
 
     def test_start_is_on_negative_y_side(
         self,
     ) -> None:
         self._check_position(
-            camera=make_camera(),
+            orbital_camera=make_camera(),
             expected=[1.0, -3.0, 3.0],
         )
 
@@ -66,7 +66,7 @@ class TestCameraPosition(unittest.TestCase):
         self,
     ) -> None:
         self._check_position(
-            camera=make_camera(azimuth=0.5 * numpy.pi),
+            orbital_camera=make_camera(azimuth=0.5 * numpy.pi),
             expected=[6.0, 2.0, 3.0],
         )
 
@@ -74,7 +74,7 @@ class TestCameraPosition(unittest.TestCase):
         self,
     ) -> None:
         self._check_position(
-            camera=make_camera(elevation=0.5 * numpy.pi),
+            orbital_camera=make_camera(elevation=0.5 * numpy.pi),
             expected=[1.0, 2.0, 8.0],
         )
 
@@ -133,17 +133,17 @@ class TestCameraRays(unittest.TestCase):
                     azimuth=azimuth,
                     elevation=elevation,
             ):
-                camera = make_camera(
+                orbital_camera = make_camera(
                     azimuth=azimuth,
                     elevation=elevation,
                     num_pixels_x=3,
                     num_pixels_z=3,
                 )
-                camera_position = create_camera_rays.compute_camera_position(camera)
-                center_direction = create_camera_rays.create_camera_rays(camera)[4]
+                camera_position = create_camera_rays.compute_camera_position(orbital_camera)
+                center_direction = create_camera_rays.create_camera_rays(orbital_camera)[4]
                 numpy.testing.assert_allclose(
-                    camera_position + camera.distance * center_direction,
-                    camera.target,
+                    camera_position + orbital_camera.distance * center_direction,
+                    orbital_camera.target,
                     atol=1e-12,
                 )
 

@@ -8,7 +8,7 @@
 import numpy
 
 ## local
-from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.scene_types import FloatArray, OrbitalCamera
 
 ##
 ## === CAMERA AXES
@@ -16,13 +16,13 @@ from hlidskjalf.scene_types import FloatArray, OrbitCamera
 
 
 def compute_camera_axes(
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
 ) -> tuple[FloatArray, FloatArray, FloatArray]:
     """Compute the unit vectors that point right, forward, and up from the camera."""
-    sin_azimuth = numpy.sin(camera.azimuth)
-    cos_azimuth = numpy.cos(camera.azimuth)
-    sin_elevation = numpy.sin(camera.elevation)
-    cos_elevation = numpy.cos(camera.elevation)
+    sin_azimuth = numpy.sin(orbital_camera.azimuth)
+    cos_azimuth = numpy.cos(orbital_camera.azimuth)
+    sin_elevation = numpy.sin(orbital_camera.elevation)
+    cos_elevation = numpy.cos(orbital_camera.elevation)
     ## right depends only on the azimuth, so it stays defined when the camera looks straight down
     right = numpy.array([cos_azimuth, sin_azimuth, 0.0])
     forward = numpy.array([-sin_azimuth * cos_elevation, cos_azimuth * cos_elevation, -sin_elevation])
@@ -31,16 +31,16 @@ def compute_camera_axes(
 
 
 ##
-## === ORBIT CAMERA
+## === ORBITAL CAMERA
 ##
 
 
 def compute_camera_position(
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
 ) -> FloatArray:
     """Compute where the camera sits; shape (3,)."""
-    _, forward, _ = compute_camera_axes(camera)
-    return numpy.array(camera.target) - camera.distance * forward
+    _, forward, _ = compute_camera_axes(orbital_camera)
+    return numpy.array(orbital_camera.target) - orbital_camera.distance * forward
 
 
 def compute_pixel_shift(
@@ -58,7 +58,7 @@ def compute_pixel_shift(
 
 
 def create_camera_rays(
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     *,
     pixel_shift: tuple[float, float] = (0.0, 0.0),
 ) -> FloatArray:
@@ -69,13 +69,13 @@ def create_camera_rays(
 
     The shape is (num_pixels_z * num_pixels_x, 3). Rows run from the top of the image to the bottom, and each row runs from left to right. Pixels are square.
     """
-    right, forward, up = compute_camera_axes(camera)
+    right, forward, up = compute_camera_axes(orbital_camera)
     ## the image plane sits one unit in front of the camera
-    pixel_width = 2.0 * numpy.tan(0.5 * camera.field_of_view) / camera.num_pixels_z
-    pixel_indices_x = numpy.arange(camera.num_pixels_x)
-    pixel_indices_z = numpy.arange(camera.num_pixels_z)
-    offsets_right = (pixel_indices_x + 0.5 + pixel_shift[0] - 0.5 * camera.num_pixels_x) * pixel_width
-    offsets_up = (0.5 * camera.num_pixels_z - pixel_indices_z - 0.5 + pixel_shift[1]) * pixel_width
+    pixel_width = 2.0 * numpy.tan(0.5 * orbital_camera.field_of_view) / orbital_camera.num_pixels_z
+    pixel_indices_x = numpy.arange(orbital_camera.num_pixels_x)
+    pixel_indices_z = numpy.arange(orbital_camera.num_pixels_z)
+    offsets_right = (pixel_indices_x + 0.5 + pixel_shift[0] - 0.5 * orbital_camera.num_pixels_x) * pixel_width
+    offsets_up = (0.5 * orbital_camera.num_pixels_z - pixel_indices_z - 0.5 + pixel_shift[1]) * pixel_width
     ray_directions: FloatArray = (
         forward + offsets_up[:, numpy.newaxis, numpy.newaxis] * up +
         offsets_right[numpy.newaxis, :, numpy.newaxis] * right

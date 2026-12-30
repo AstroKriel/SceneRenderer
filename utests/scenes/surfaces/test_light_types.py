@@ -12,7 +12,7 @@ import numpy
 
 ## local
 from hlidskjalf import create_camera_rays
-from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.scene_types import OrbitalCamera
 from hlidskjalf.scenes.surfaces import light_types
 
 ##
@@ -31,7 +31,7 @@ class TestLightSource(unittest.TestCase):
                 elevation=elevation,
                 distance=2.5,
             )
-            camera = OrbitCamera(
+            orbital_camera = OrbitalCamera(
                 target=(0.0, 0.0, 0.0),
                 distance=2.5,
                 azimuth=azimuth,
@@ -42,7 +42,7 @@ class TestLightSource(unittest.TestCase):
             )
             numpy.testing.assert_allclose(
                 light_source.compute_position(),
-                create_camera_rays.compute_camera_position(camera),
+                create_camera_rays.compute_camera_position(orbital_camera),
                 atol=1e-12,
             )
 

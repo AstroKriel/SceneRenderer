@@ -36,7 +36,7 @@ class LightSource:
     """
     One light, and where it shines from; it is fixed in space, like the backdrop, so one side of the scene is lit and the other is in shadow.
 
-    The angles mean the same as those of `OrbitCamera`: a viewer with the same two looks straight along the light.
+    The angles mean the same as those of `OrbitalCamera`: a viewer with the same two looks straight along the light.
 
     Fields
     ---

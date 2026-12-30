@@ -2,7 +2,7 @@
 """
 Look at a cube of synthetic turbulence: explore it in a window, save a picture of it, or save an animation that goes around it.
 
-Run it with `uv run demos/demo_turbulent_cube.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `CAMERA` to save it as a snapshot or an orbit, next to this script. To make the picture in `gallery/`, choose the snapshot and set `SAVE_TO_GALLERY`.
+Run it with `uv run demos/demo_turbulent_cube.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `ORBITAL_CAMERA` to save it as a snapshot or an orbit, next to this script. To make the picture in `gallery/`, choose the snapshot and set `SAVE_TO_GALLERY`.
 """
 
 ##
@@ -25,7 +25,7 @@ from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import (
     Box,
     FloatArray,
-    OrbitCamera,
+    OrbitalCamera,
 )
 from hlidskjalf.scenes.volumes import volume_scene
 from hlidskjalf.scenes.volumes.wireframe import Wireframe
@@ -45,7 +45,7 @@ SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 NUM_PIXELS_X: int = 900 if SAVE_TO_GALLERY else 750
 NUM_PASSES: int = 8 if SAVE_TO_GALLERY else 2
-CAMERA: OrbitCamera = OrbitCamera(
+ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
     target=(0.0, 0.0, 0.0),
     distance=2.9,
     azimuth=0.6,
@@ -123,9 +123,9 @@ def make_turbulent_scene() -> volume_scene.VolumeScene:
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(f"showing a cube of synthetic turbulence; view: {VIEW.value}")
-    last_camera = choose_view.show_scene(
+    last_orbital_camera = choose_view.show_scene(
         make_turbulent_scene(),
-        camera=CAMERA,
+        orbital_camera=ORBITAL_CAMERA,
         view=VIEW,
         output_dir=OUTPUT_DIR,
         scene_name="turbulent_cube",
@@ -133,8 +133,8 @@ def main() -> None:
         show_camera_info=SHOW_CAMERA_INFO,
     )
     if VIEW is Views.INTERACTIVE:
-        manage_log.log_note("to save this view, paste these lines into `CAMERA`, and change `VIEW`:")
-        manage_log.log_return(camera_info.format_camera_lines(last_camera))
+        manage_log.log_note("to save this view, paste these lines into `ORBITAL_CAMERA`, and change `VIEW`:")
+        manage_log.log_return(camera_info.format_camera_lines(last_orbital_camera))
     else:
         manage_log.log_outcome(
             f"saved the {VIEW.value} in {OUTPUT_DIR}",

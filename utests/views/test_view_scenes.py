@@ -14,7 +14,7 @@ import pygame
 from numpy.typing import NDArray
 
 ## local
-from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.scene_types import FloatArray, OrbitalCamera
 from hlidskjalf.views.view_scenes import PIXEL_DIVISORS, SceneViewer
 
 ##
@@ -37,7 +37,7 @@ class GrayScene:
 def make_scene_viewer() -> SceneViewer:
     return SceneViewer(
         GrayScene(),
-        camera=OrbitCamera(
+        orbital_camera=OrbitalCamera(
             target=(0.0, 0.0, 0.0),
             distance=2.0,
             azimuth=0.0,
@@ -67,7 +67,7 @@ class TestSceneViewer(unittest.TestCase):
                 buttons=(0, 0, 0),
             ),
         )
-        self.assertEqual(scene_viewer.camera.azimuth, 0.0)
+        self.assertEqual(scene_viewer.orbital_camera.azimuth, 0.0)
         scene_viewer.handle_event(
             pygame.event.Event(
                 pygame.MOUSEMOTION,
@@ -75,7 +75,7 @@ class TestSceneViewer(unittest.TestCase):
                 buttons=(1, 0, 0),
             ),
         )
-        self.assertLess(scene_viewer.camera.azimuth, 0.0)
+        self.assertLess(scene_viewer.orbital_camera.azimuth, 0.0)
 
     def test_scroll_up_moves_closer(
         self,
@@ -87,7 +87,7 @@ class TestSceneViewer(unittest.TestCase):
                 y=1,
             ),
         )
-        self.assertLess(scene_viewer.camera.distance, 2.0)
+        self.assertLess(scene_viewer.orbital_camera.distance, 2.0)
 
     def test_right_drag_pans(
         self,
@@ -100,8 +100,8 @@ class TestSceneViewer(unittest.TestCase):
                 buttons=(0, 0, 1),
             ),
         )
-        self.assertEqual(scene_viewer.camera.azimuth, 0.0)
-        self.assertLess(scene_viewer.camera.target[0], 0.0)
+        self.assertEqual(scene_viewer.orbital_camera.azimuth, 0.0)
+        self.assertLess(scene_viewer.orbital_camera.target[0], 0.0)
 
     def test_escape_closes(
         self,
@@ -175,7 +175,7 @@ class TestSceneViewer(unittest.TestCase):
     ) -> None:
         scene_viewer = SceneViewer(
             GrayScene(),
-            camera=make_scene_viewer().camera,
+            orbital_camera=make_scene_viewer().orbital_camera,
             num_passes=2,
         )
         scene_viewer.level_index = len(PIXEL_DIVISORS) - 1
@@ -201,7 +201,7 @@ class TestSceneViewer(unittest.TestCase):
         waiting_scenes: list[GrayScene | None] = [None, new_scene]
         scene_viewer = SceneViewer(
             GrayScene(),
-            camera=make_scene_viewer().camera,
+            orbital_camera=make_scene_viewer().orbital_camera,
             update_fn=waiting_scenes.pop,
         )
         scene_viewer.level_index = len(PIXEL_DIVISORS) - 1

@@ -12,14 +12,14 @@ import numpy
 
 ## local
 from hlidskjalf import create_camera_rays
-from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.scene_types import FloatArray, OrbitalCamera
 from hlidskjalf.views import render_pictures
 
 ##
 ## === HELPERS
 ##
 
-CAMERA: OrbitCamera = OrbitCamera(
+ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
     target=(0.0, 0.0, 0.0),
     distance=2.0,
     azimuth=0.0,
@@ -53,10 +53,10 @@ class TestRenderPicture(unittest.TestCase):
     def test_passes_smooth_an_edge(
         self,
     ) -> None:
-        one_pass = render_pictures.render_picture(EdgeScene(), camera=CAMERA)
+        one_pass = render_pictures.render_picture(EdgeScene(), orbital_camera=ORBITAL_CAMERA)
         many_passes = render_pictures.render_picture(
             EdgeScene(),
-            camera=CAMERA,
+            orbital_camera=ORBITAL_CAMERA,
             num_passes=400,
         )
         numpy.testing.assert_array_equal(one_pass[:, :, 0], [[0.0, 1.0], [0.0, 1.0]])

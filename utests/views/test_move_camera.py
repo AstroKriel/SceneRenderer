@@ -14,14 +14,14 @@ import numpy
 
 ## local
 from hlidskjalf import create_camera_rays
-from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.scene_types import OrbitalCamera
 from hlidskjalf.views import move_camera
 
 ##
 ## === TEST SUITE
 ##
 
-CAMERA: OrbitCamera = OrbitCamera(
+ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
     target=(0.0, 0.0, 0.0),
     distance=2.0,
     azimuth=0.0,
@@ -38,41 +38,41 @@ class TestMoveCamera(unittest.TestCase):
         self,
     ) -> None:
         ## for the near side to move right and down, the camera must move left and up
-        camera = move_camera.rotate_camera(
-            CAMERA,
+        orbital_camera = move_camera.rotate_camera(
+            ORBITAL_CAMERA,
             drag_right=0.1,
             drag_down=0.1,
         )
-        camera_position = create_camera_rays.compute_camera_position(camera)
+        camera_position = create_camera_rays.compute_camera_position(orbital_camera)
         self.assertLess(camera_position[0], 0.0)
         self.assertGreater(camera_position[2], 0.0)
 
     def test_rotation_stops_overhead(
         self,
     ) -> None:
-        camera = move_camera.rotate_camera(
-            CAMERA,
+        orbital_camera = move_camera.rotate_camera(
+            ORBITAL_CAMERA,
             drag_right=0.0,
             drag_down=10.0,
         )
-        self.assertAlmostEqual(camera.elevation, 0.5 * math.pi)
+        self.assertAlmostEqual(orbital_camera.elevation, 0.5 * math.pi)
 
     def test_panning_keeps_target_under_mouse(
         self,
     ) -> None:
-        camera = dataclasses.replace(
-            CAMERA,
+        orbital_camera = dataclasses.replace(
+            ORBITAL_CAMERA,
             azimuth=0.7,
             elevation=0.4,
         )
-        panned_camera = move_camera.pan_camera(
-            camera,
+        panned_orbital_camera = move_camera.pan_camera(
+            orbital_camera,
             drag_right=0.2,
             drag_down=0.1,
         )
-        right, forward, up = create_camera_rays.compute_camera_axes(panned_camera)
-        offset = numpy.array(CAMERA.target) - create_camera_rays.compute_camera_position(panned_camera)
-        view_height = 2.0 * float(offset @ forward) * math.tan(0.5 * camera.field_of_view)
+        right, forward, up = create_camera_rays.compute_camera_axes(panned_orbital_camera)
+        offset = numpy.array(ORBITAL_CAMERA.target) - create_camera_rays.compute_camera_position(panned_orbital_camera)
+        view_height = 2.0 * float(offset @ forward) * math.tan(0.5 * orbital_camera.field_of_view)
         ## the old target started in the middle, so where it is now is how far it moved
         self.assertAlmostEqual(float(offset @ right) / view_height, 0.2)
         self.assertAlmostEqual(float(offset @ up) / view_height, -0.1)
@@ -80,16 +80,16 @@ class TestMoveCamera(unittest.TestCase):
     def test_zoom_in_and_out_returns(
         self,
     ) -> None:
-        closer_camera = move_camera.zoom_camera(CAMERA, num_notches=3)
-        self.assertLess(closer_camera.distance, CAMERA.distance)
-        returned_camera = move_camera.zoom_camera(closer_camera, num_notches=-3)
-        self.assertAlmostEqual(returned_camera.distance, CAMERA.distance)
+        closer_orbital_camera = move_camera.zoom_camera(ORBITAL_CAMERA, num_notches=3)
+        self.assertLess(closer_orbital_camera.distance, ORBITAL_CAMERA.distance)
+        returned_orbital_camera = move_camera.zoom_camera(closer_orbital_camera, num_notches=-3)
+        self.assertAlmostEqual(returned_orbital_camera.distance, ORBITAL_CAMERA.distance)
 
     def test_coarse_camera_keeps_at_least_one_pixel(
         self,
     ) -> None:
-        coarse_camera = move_camera.coarsen_camera(CAMERA, pixel_divisor=32)
-        self.assertEqual((coarse_camera.num_pixels_x, coarse_camera.num_pixels_z), (1, 1))
+        coarse_orbital_camera = move_camera.coarsen_camera(ORBITAL_CAMERA, pixel_divisor=32)
+        self.assertEqual((coarse_orbital_camera.num_pixels_x, coarse_orbital_camera.num_pixels_z), (1, 1))
 
 
 ##
