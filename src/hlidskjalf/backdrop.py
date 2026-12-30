@@ -118,7 +118,7 @@ class Backdrop:
     horizon_color: Vector
     ground_color: Vector | None = None
     falloff: float = 3.5
-    noise: BackdropNoise | None = None
+    backdrop_noise: BackdropNoise | None = None
 
     def __post_init__(
         self,
@@ -134,16 +134,16 @@ class Backdrop:
         self,
     ) -> BackdropParams:
         """The same backdrop, in the form that `compute_backdrop_color` takes."""
-        wave_vectors, wave_phases = _generate_waves(self.noise)
+        wave_vectors, wave_phases = _generate_waves(self.backdrop_noise)
         if self.ground_color is None:
             ground_color = self.horizon_color
         else:
             ground_color = self.ground_color
-        if self.noise is None:
+        if self.backdrop_noise is None:
             wave_amplitude = 0.0
         else:
             ## the average of cos^2 is a half, so this makes the standard deviation equal to `strength`
-            wave_amplitude = self.noise.strength * math.sqrt(2.0 / NUM_WAVES)
+            wave_amplitude = self.backdrop_noise.strength * math.sqrt(2.0 / NUM_WAVES)
         return BackdropParams(
             colors=numpy.array(
                 [
@@ -170,13 +170,13 @@ class Backdrop:
 def create_solid_backdrop(
     color: Vector,
     *,
-    noise: BackdropNoise | None = None,
+    backdrop_noise: BackdropNoise | None = None,
 ) -> Backdrop:
     """Create a backdrop with the same colour in every direction."""
     return Backdrop(
         zenith_color=color,
         horizon_color=color,
-        noise=noise,
+        backdrop_noise=backdrop_noise,
     )
 
 
@@ -186,25 +186,26 @@ def create_solid_backdrop(
 
 
 def _generate_waves(
-    noise: BackdropNoise | None,
+    backdrop_noise: BackdropNoise | None,
 ) -> tuple[FloatArray, FloatArray]:
     """
     Generate waves that run through space in random directions; their sum is the noise.
 
     The pattern is read off where a direction meets a sphere of radius 1, so it has no seam and no poles. Wave vectors drawn from a Gaussian make the correlation between two points a Gaussian of the distance between them, with `width` as its standard deviation.
     """
-    if noise is None:
+    if backdrop_noise is None:
         return numpy.zeros((0, 3)), numpy.zeros(0)
-    random_generator = numpy.random.default_rng(noise.seed)
-    wave_vectors = random_generator.normal(
-        scale=1.0 / noise.width,
-        size=(NUM_WAVES, 3),
-    )
-    wave_phases = random_generator.uniform(
-        high=2.0 * math.pi,
-        size=NUM_WAVES,
-    )
-    return wave_vectors, wave_phases
+    else:
+        random_generator = numpy.random.default_rng(backdrop_noise.seed)
+        wave_vectors = random_generator.normal(
+            scale=1.0 / backdrop_noise.width,
+            size=(NUM_WAVES, 3),
+        )
+        wave_phases = random_generator.uniform(
+            high=2.0 * math.pi,
+            size=NUM_WAVES,
+        )
+        return wave_vectors, wave_phases
 
 
 ##
@@ -215,31 +216,34 @@ def _generate_waves(
 @numba.njit(error_model="numpy")
 def compute_backdrop_color(
     direction: Vector,
-    params: BackdropParams,
+    backdrop_params: BackdropParams,
 ) -> Vector:
     """Compute the colour in one direction, a unit vector. It is compiled, so that other compiled loops can call it."""
     brightness = 1.0
-    for wave_index in range(params.wave_phases.shape[0]):
-        brightness += params.wave_amplitude * numpy.cos(
-            params.wave_vectors[wave_index, 0] * direction[0] +
-            params.wave_vectors[wave_index, 1] * direction[1] +
-            params.wave_vectors[wave_index, 2] * direction[2] + params.wave_phases[wave_index],
+    for wave_index in range(backdrop_params.wave_phases.shape[0]):
+        brightness += backdrop_params.wave_amplitude * numpy.cos(
+            backdrop_params.wave_vectors[wave_index, 0] * direction[0] +
+            backdrop_params.wave_vectors[wave_index, 1] * direction[1] +
+            backdrop_params.wave_vectors[wave_index, 2] * direction[2] + backdrop_params.wave_phases[wave_index],
         )
     brightness = max(brightness, 0.0)
-    colors = params.colors
-    if direction[2] < 0.0:
+    colors = backdrop_params.colors
+    ## above 0 is above the horizon
+    sin_elevation = direction[2]
+    if sin_elevation < 0.0:
         return (
             brightness * colors[GROUND_ROW, 0],
             brightness * colors[GROUND_ROW, 1],
             brightness * colors[GROUND_ROW, 2],
         )
-    horizon_weight = numpy.exp(-params.falloff * direction[2])
-    zenith_weight = 1.0 - horizon_weight
-    return (
-        brightness * (zenith_weight * colors[ZENITH_ROW, 0] + horizon_weight * colors[HORIZON_ROW, 0]),
-        brightness * (zenith_weight * colors[ZENITH_ROW, 1] + horizon_weight * colors[HORIZON_ROW, 1]),
-        brightness * (zenith_weight * colors[ZENITH_ROW, 2] + horizon_weight * colors[HORIZON_ROW, 2]),
-    )
+    else:
+        horizon_weight = numpy.exp(-backdrop_params.falloff * sin_elevation)
+        zenith_weight = 1.0 - horizon_weight
+        return (
+            brightness * (zenith_weight * colors[ZENITH_ROW, 0] + horizon_weight * colors[HORIZON_ROW, 0]),
+            brightness * (zenith_weight * colors[ZENITH_ROW, 1] + horizon_weight * colors[HORIZON_ROW, 1]),
+            brightness * (zenith_weight * colors[ZENITH_ROW, 2] + horizon_weight * colors[HORIZON_ROW, 2]),
+        )
 
 
 @numba.njit(
@@ -248,14 +252,14 @@ def compute_backdrop_color(
 )
 def _compute_backdrop_colors(
     ray_directions: NDArray[Any],
-    params: BackdropParams,
+    backdrop_params: BackdropParams,
 ) -> NDArray[Any]:
     num_rays = ray_directions.shape[0]
     ray_colors = numpy.empty((num_rays, 3))
     for ray_index in numba.prange(num_rays):
         color = compute_backdrop_color(
             (ray_directions[ray_index, 0], ray_directions[ray_index, 1], ray_directions[ray_index, 2]),
-            params,
+            backdrop_params,
         )
         for channel_index in range(3):
             ray_colors[ray_index, channel_index] = color[channel_index]

@@ -32,7 +32,7 @@ A project that opens a window depends on `hlidskjalf[interactive]`, which adds `
 uv run demos/demo_turbulent_cube.py
 ```
 
-Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The script then prints the view you stopped at. To save it, paste those lines into `CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
+Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The script then prints the view you stopped at. To save it, paste those lines into `ORBITAL_CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
 
 `demo_mirror_ball.py` has the same options, and shows a ray traced mirror ball in front of a backdrop.
 
@@ -61,7 +61,7 @@ def compute_ball_distance(x, y, z):
 
 ring = Surface(
     signed_distance_fn=compute_ring_distance,
-    bounds=Ball(
+    bounding_ball=Ball(
         center=(0.0, 0.0, 0.0),
         radius=1.0,
     ),
@@ -69,11 +69,11 @@ ring = Surface(
 )
 ball = Surface(
     signed_distance_fn=compute_ball_distance,
-    bounds=Ball(
+    bounding_ball=Ball(
         center=(0.0, 0.0, 0.0),
         radius=0.5,
     ),
-    material=Material(reflection=0.8),
+    material=Material(reflected_fraction=0.8),
 )
 surface_scene = SurfaceScene(surfaces=[ring, ball])
 ```
@@ -92,7 +92,7 @@ Shapes that should become one object, with one material, belong in one signed di
 
 ```python
 import numpy
-from hlidskjalf.scene_types import Box, OrbitCamera
+from hlidskjalf.scene_types import Box, OrbitalCamera
 from hlidskjalf.scenes.volumes import volume_scene
 
 fractions = numpy.linspace(0.0, 1.0, 256)
@@ -108,7 +108,7 @@ scene = volume_scene.VolumeScene(
         extinctions=20.0 * fractions**4,
     ),
 )
-camera = OrbitCamera(
+orbital_camera = OrbitalCamera(
     target=(0.0, 0.0, 0.0),
     distance=2.2,
     azimuth=0.6,
@@ -137,7 +137,7 @@ from hlidskjalf.views import choose_view
 
 choose_view.show_scene(
     scene,
-    camera=camera,
+    orbital_camera=orbital_camera,
     view="snapshot",
     output_dir=Path("."),
     scene_name="random_cube",

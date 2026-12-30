@@ -82,7 +82,7 @@ class Box:
 
 
 @dataclass(frozen=True)
-class OrbitCamera:
+class OrbitalCamera:
     """
     A pinhole camera that looks at `target` from a point on a sphere around it, with +z up.
 

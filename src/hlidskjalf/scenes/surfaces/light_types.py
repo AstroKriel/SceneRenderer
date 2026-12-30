@@ -36,7 +36,7 @@ class LightSource:
     """
     One light, and where it shines from; it is fixed in space, like the backdrop, so one side of the scene is lit and the other is in shadow.
 
-    The angles mean the same as those of `OrbitCamera`: a viewer with the same two looks straight along the light.
+    The angles mean the same as those of `OrbitalCamera`: a viewer with the same two looks straight along the light.
 
     Fields
     ---
@@ -47,7 +47,7 @@ class LightSource:
         Angle above the horizontal plane, in radians.
 
     - `distance`:
-        How far it is from `target`; it must be outside the bounds of every surface.
+        How far it is from `target`; it must be outside the `bounding_ball` of every surface.
 
     - `target`:
         The point it shines on, usually the middle of the scene.
@@ -97,11 +97,11 @@ class Lighting:
 
     Fields
     ---
-    - `ambient`:
+    - `ambient_brightness`:
         The brightness of the white light that arrives from all around.
 
     - `occlusion_distance`:
-        How far away surfaces can block ambient light, in the units of the scene. `None` gives each surface half the radius of its own `bounds`, which suits a compact shape, but is far too much for wide, flat ground.
+        How far away surfaces can block ambient light, in the units of the scene. `None` gives each surface half the radius of its own `bounding_ball`, which suits a compact shape, but is far too much for wide, flat ground.
 
     - `shadow_sharpness`:
         Larger values give shadows with harder edges.
@@ -113,7 +113,7 @@ class Lighting:
         How many times a ray may bounce.
     """
 
-    ambient: float = 0.5
+    ambient_brightness: float = 0.5
     occlusion_distance: float | None = None
     shadow_sharpness: float = 16.0
     fog_density: float = 0.0

@@ -62,15 +62,48 @@ def _check_shadow_is_possible(
     """
     if sharpness <= 1.0:
         return True
-    furthest_distance = _find_surface.compute_gap_to_ball(point, center, 0.0) + radius
-    wide_radius = radius + furthest_distance / (sharpness - 1.0)
-    enter_distance, exit_distance = _find_surface.compute_ball_interval(
-        point,
-        light_direction,
-        center,
-        wide_radius,
-    )
-    return exit_distance > enter_distance
+    else:
+        furthest_distance = _find_surface.compute_gap_to_ball(point, center, 0.0) + radius
+        wide_radius = radius + furthest_distance / (sharpness - 1.0)
+        enter_distance, exit_distance = _find_surface.compute_ball_interval(
+            point,
+            light_direction,
+            center,
+            wide_radius,
+        )
+        return exit_distance > enter_distance
+
+
+@numba.njit(error_model="numpy")
+def _march_to_light(
+    point: Vector,
+    light_direction: Vector,
+    light_distance: float,
+    signed_distance_fn: SignedDistanceFn,
+    signed_distance_params: tuple[Any, ...],
+    center: Vector,
+    radius: float,
+    sharpness: float,
+    start_distance: float,
+) -> float:
+    enter_distance, _ = _find_surface.compute_ball_interval(point, light_direction, center, radius)
+    visible_fraction = 1.0
+    distance = start_distance
+    for _ in range(MAX_SHADOW_STEPS):
+        if distance >= light_distance:
+            break
+        shadow_point = vector_operators.add_scaled_vector(point, light_direction, distance)
+        gap = compute_gap(shadow_point, signed_distance_fn, signed_distance_params, center, radius)
+        visible_fraction = min(visible_fraction, sharpness * gap / distance)
+        gap_is_closed = gap < 0.1 * start_distance
+        if gap_is_closed:
+            return 0.0
+        ## outside the ball, `signed_distance_fn` may return too much, so stop where the ray enters
+        if distance < enter_distance:
+            distance = min(distance + gap, enter_distance)
+        else:
+            distance += gap
+    return max(visible_fraction, 0.0)
 
 
 @numba.njit(error_model="numpy")
@@ -86,25 +119,21 @@ def compute_visible_fraction(
     start_distance: float,
 ) -> float:
     """Compute the fraction of the light that one surface lets past; a ray that only just misses is partly in shadow."""
-    if not _check_shadow_is_possible(point, light_direction, center, radius, sharpness):
+    shadow_is_possible = _check_shadow_is_possible(point, light_direction, center, radius, sharpness)
+    if shadow_is_possible:
+        return _march_to_light(
+            point,
+            light_direction,
+            light_distance,
+            signed_distance_fn,
+            signed_distance_params,
+            center,
+            radius,
+            sharpness,
+            start_distance,
+        )
+    else:
         return 1.0
-    enter_distance, _ = _find_surface.compute_ball_interval(point, light_direction, center, radius)
-    visible_fraction = 1.0
-    distance = start_distance
-    for _ in range(MAX_SHADOW_STEPS):
-        if distance >= light_distance:
-            break
-        shadow_point = vector_operators.move_point(point, light_direction, distance)
-        gap = compute_gap(shadow_point, signed_distance_fn, signed_distance_params, center, radius)
-        visible_fraction = min(visible_fraction, sharpness * gap / distance)
-        if gap < 0.1 * start_distance:
-            return 0.0
-        ## outside the ball, `signed_distance_fn` may return too much, so stop where the ray enters
-        if distance < enter_distance:
-            distance = min(distance + gap, enter_distance)
-        else:
-            distance += gap
-    return max(visible_fraction, 0.0)
 
 
 ## } MODULE

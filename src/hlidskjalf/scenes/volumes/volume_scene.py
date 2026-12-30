@@ -109,7 +109,11 @@ class VolumeScene:
     def __post_init__(
         self,
     ) -> None:
-        if self.values.ndim != 3 or min(self.values.shape) < 2:
+        if self.values.ndim != 3:
+            grid_is_valid = False
+        else:
+            grid_is_valid = min(self.values.shape) >= 2
+        if not grid_is_valid:
             raise ValueError(
                 f"`values` must be 3D with at least 2 cells along each axis; got shape {self.values.shape}.",
             )
@@ -154,7 +158,7 @@ class VolumeScene:
             ray_directions=ray_directions,
             box=self.box,
         )
-        behind_colors = self.backdrop.compute_colors(ray_directions)
+        background_colors = self.backdrop.compute_colors(ray_directions)
         if self.wireframe is not None:
             wireframe_distances = compute_wireframe_distances(
                 ray_origin=ray_origin,
@@ -164,7 +168,7 @@ class VolumeScene:
             )
             ## a line is solid, so the ray ends there: only what lies in front of it can dim it
             exit_distances = numpy.clip(wireframe_distances, enter_distances, exit_distances)
-            behind_colors[numpy.isfinite(wireframe_distances)] = self.wireframe.color
+            background_colors[numpy.isfinite(wireframe_distances)] = self.wireframe.color
         ray_colors, transmittances = _march_volumes.march_rays(
             values=self.values,
             lower_corner=numpy.array(self.box.lower_corner),
@@ -178,7 +182,7 @@ class VolumeScene:
             extinction_table=self.transfer_table.extinctions,
             step_length=float(numpy.min(self.cell_widths)) / self.steps_per_cell,
         )
-        return ray_colors + transmittances[:, numpy.newaxis] * behind_colors
+        return ray_colors + transmittances[:, numpy.newaxis] * background_colors
 
 
 ## } MODULE

@@ -68,20 +68,22 @@ class PictureTimes:
         self,
     ) -> float | None:
         """The average time to draw a picture, without the wait for something new to draw; `None` before the first one."""
-        if len(self._recent_pictures) == 0:
+        num_recent_pictures = len(self._recent_pictures)
+        if num_recent_pictures == 0:
             return None
-        return sum(_picture.stop_seconds - _picture.start_seconds
-                   for _picture in self._recent_pictures) / len(self._recent_pictures)
+        total_seconds = sum(_picture.stop_seconds - _picture.start_seconds for _picture in self._recent_pictures)
+        return total_seconds / num_recent_pictures
 
     @property
     def pictures_per_second(
         self,
     ) -> float | None:
         """How often a picture appeared, with the waits in between; `None` before the second one."""
-        if len(self._recent_pictures) < 2:
+        num_recent_pictures = len(self._recent_pictures)
+        if num_recent_pictures < 2:
             return None
         elapsed_seconds = self._recent_pictures[-1].stop_seconds - self._recent_pictures[0].stop_seconds
-        return (len(self._recent_pictures) - 1) / elapsed_seconds
+        return (num_recent_pictures - 1) / elapsed_seconds
 
     def describe(
         self,

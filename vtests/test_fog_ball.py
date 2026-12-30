@@ -8,10 +8,11 @@
 from pathlib import Path
 
 ## third-party
-import matplotlib.pyplot as mpl_plot
 import numpy
 
 ## local
+import plot_convergence
+
 from hlidskjalf import compute_intersections
 from hlidskjalf.scene_types import Ball, FloatArray
 from hlidskjalf.scenes.volumes import compute_transmittance
@@ -96,22 +97,6 @@ class TestFogBall:
         transmittance = compute_transmittance.compute_transmittance(optical_depth)
         return float(numpy.max(numpy.abs(transmittance - numpy.exp(-exact_optical_depth))))
 
-    def _save_figure(
-        self,
-        errors: list[float],
-    ) -> None:
-        figure_path = Path(__file__).parent.parent / "figures" / "fog_ball_convergence.png"
-        figure_path.parent.mkdir(exist_ok=True)
-        fig, ax = mpl_plot.subplots()
-        ax.loglog(self.step_counts, errors, "o-", label="measured")
-        reference_errors = [errors[0] * (self.step_counts[0] / _count)**2 for _count in self.step_counts]
-        ax.loglog(self.step_counts, reference_errors, "k--", label="second order")
-        ax.set_xlabel("number of steps")
-        ax.set_ylabel("largest error in transmittance")
-        ax.legend()
-        fig.savefig(figure_path, dpi=200)
-        mpl_plot.close(fig)
-
     def run(
         self,
     ) -> None:
@@ -122,7 +107,13 @@ class TestFogBall:
                 num_steps=_num_steps,
             ) for _num_steps in self.step_counts
         ]
-        self._save_figure(errors)
+        plot_convergence.save_convergence_figure(
+            resolutions=self.step_counts,
+            errors=errors,
+            expected_order=self.expected_order,
+            resolution_label="number of steps",
+            figure_path=Path(__file__).parent.parent / "figures" / "fog_ball_convergence.png",
+        )
         measured_order = float(numpy.log2(errors[-2] / errors[-1]))
         order_error = abs(measured_order - self.expected_order)
         assert order_error < self.order_tolerance, f"expected order {self.expected_order}; got {measured_order:.3f}."

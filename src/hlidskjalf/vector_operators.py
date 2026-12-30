@@ -23,23 +23,23 @@ Vector: TypeAlias = tuple[float, float, float]
 
 
 @numba.njit(error_model="numpy")
-def compute_dot(
-    vector_a: Vector,
-    vector_b: Vector,
+def compute_dot_product(
+    f_vector: Vector,
+    g_vector: Vector,
 ) -> float:
-    return vector_a[0] * vector_b[0] + vector_a[1] * vector_b[1] + vector_a[2] * vector_b[2]
+    return f_vector[0] * g_vector[0] + f_vector[1] * g_vector[1] + f_vector[2] * g_vector[2]
 
 
 @numba.njit(error_model="numpy")
-def move_point(
-    point: Vector,
-    direction: Vector,
-    distance: float,
+def add_scaled_vector(
+    base_vector: Vector,
+    added_vector: Vector,
+    scale: float,
 ) -> Vector:
     return (
-        point[0] + distance * direction[0],
-        point[1] + distance * direction[1],
-        point[2] + distance * direction[2],
+        base_vector[0] + scale * added_vector[0],
+        base_vector[1] + scale * added_vector[1],
+        base_vector[2] + scale * added_vector[2],
     )
 
 
@@ -49,29 +49,29 @@ def mirror_direction(
     normal: Vector,
 ) -> Vector:
     """Reverse the part of the direction that is along the normal."""
-    return move_point(direction, normal, -2.0 * compute_dot(direction, normal))
+    return add_scaled_vector(direction, normal, -2.0 * compute_dot_product(direction, normal))
 
 
 @numba.njit(error_model="numpy")
 def multiply_vectors(
-    vector_a: Vector,
-    vector_b: Vector,
+    f_vector: Vector,
+    g_vector: Vector,
 ) -> Vector:
     """Multiply component by component, as when a coloured surface tints light."""
-    return (vector_a[0] * vector_b[0], vector_a[1] * vector_b[1], vector_a[2] * vector_b[2])
+    return (f_vector[0] * g_vector[0], f_vector[1] * g_vector[1], f_vector[2] * g_vector[2])
 
 
 @numba.njit(error_model="numpy")
 def blend_vectors(
-    vector_a: Vector,
-    vector_b: Vector,
+    start_vector: Vector,
+    end_vector: Vector,
     weight: float,
 ) -> Vector:
-    """Move from the first vector, at weight 0, to the second, at weight 1."""
+    """Move from `start_vector`, at weight 0, to `end_vector`, at weight 1."""
     return (
-        vector_a[0] + weight * (vector_b[0] - vector_a[0]),
-        vector_a[1] + weight * (vector_b[1] - vector_a[1]),
-        vector_a[2] + weight * (vector_b[2] - vector_a[2]),
+        start_vector[0] + weight * (end_vector[0] - start_vector[0]),
+        start_vector[1] + weight * (end_vector[1] - start_vector[1]),
+        start_vector[2] + weight * (end_vector[2] - start_vector[2]),
     )
 
 

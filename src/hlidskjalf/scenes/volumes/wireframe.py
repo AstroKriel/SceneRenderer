@@ -110,7 +110,8 @@ def _find_first_hits(
             for axis_index in range(3):
                 ## as in `compute_box_interval`: a tiny slope puts the crossings of a parallel ray far away
                 slope = ray_directions[ray_index, axis_index]
-                if abs(slope) < compute_intersections.MIN_SLOPE:
+                ray_is_parallel = abs(slope) < compute_intersections.MIN_SLOPE
+                if ray_is_parallel:
                     slope = compute_intersections.MIN_SLOPE
                 distance_to_lower = (lower_corners[bar_index, axis_index] - ray_origin[axis_index]) / slope
                 distance_to_upper = (upper_corners[bar_index, axis_index] - ray_origin[axis_index]) / slope

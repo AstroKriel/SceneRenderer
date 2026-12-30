@@ -22,7 +22,7 @@ from hlidskjalf.backdrop import (
 from hlidskjalf.scene_types import (
     Ball,
     FloatArray,
-    OrbitCamera,
+    OrbitalCamera,
 )
 from hlidskjalf.scenes.surfaces.light_types import Lighting, LightSource
 from hlidskjalf.scenes.surfaces.material_types import Material
@@ -37,18 +37,18 @@ from hlidskjalf.vector_operators import Vector
 ## compiled functions can read plain numbers, but not a `Ball`
 CENTER: Vector = (0.3, -0.2, 0.5)
 RADIUS: float = 1.5
-BOUNDS: Ball = Ball(
+BOUNDING_BALL: Ball = Ball(
     center=CENTER,
     radius=1.6,
 )
 WHITE_BACKDROP: Backdrop = create_solid_backdrop((1.0, 1.0, 1.0))
 MIRROR: Material = Material(
     color=(0.0, 0.0, 0.0),
-    reflection=1.0,
+    reflected_fraction=1.0,
 )
 PLAIN: Material = Material()
 ## without light sources either, the only light is what a surface gives off by itself
-NO_AMBIENT: Lighting = Lighting(ambient=0.0)
+NO_AMBIENT: Lighting = Lighting(ambient_brightness=0.0)
 ## far away, so that its light arrives from the same direction everywhere
 OVERHEAD_LIGHT: LightSource = LightSource(
     elevation=0.5 * math.pi,
@@ -110,7 +110,7 @@ def compute_level_distance(
     z: float,
     height: float,
 ) -> float:
-    """Everything below a height, which `bounds` has to cut off."""
+    """Everything below a height, which `bounding_ball` has to cut off."""
     return z - height
 
 
@@ -137,8 +137,8 @@ def make_camera(
     *,
     azimuth: float,
     elevation: float,
-) -> OrbitCamera:
-    return OrbitCamera(
+) -> OrbitalCamera:
+    return OrbitalCamera(
         target=CENTER,
         distance=5.0,
         azimuth=azimuth,
@@ -159,7 +159,7 @@ def make_level_surface(
     return Surface(
         signed_distance_fn=compute_level_distance,
         signed_distance_params=(height,),
-        bounds=Ball(
+        bounding_ball=Ball(
             center=(0.0, 0.0, height),
             radius=radius,
         ),
@@ -175,7 +175,7 @@ def make_quartic_surface(
     return Surface(
         signed_distance_fn=compute_quartic,
         signed_distance_params=(center_z,),
-        bounds=Ball(
+        bounding_ball=Ball(
             center=(0.0, 0.0, center_z),
             radius=1.2,
         ),
@@ -186,23 +186,23 @@ def make_quartic_surface(
 def compute_ground_colors(
     surfaces: list[Surface],
     *,
-    ambient: float,
+    ambient_brightness: float,
     light_sources: list[LightSource],
 ) -> FloatArray:
     """Look at the ground at x = 0 and x = 3; shape (2, 3)."""
     scene = SurfaceScene(
         surfaces=surfaces,
         light_sources=light_sources,
-        lighting=Lighting(ambient=ambient),
+        lighting=Lighting(ambient_brightness=ambient_brightness),
         hit_tolerance=1e-6,
     )
     ## from just above the ground, where nothing is in the way
     return numpy.array(
         [
             scene.compute_ray_colors(
-                ray_origin=numpy.array([x, 0.0, 0.1]),
+                ray_origin=numpy.array([_position_x, 0.0, 0.1]),
                 ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
-            )[0] for x in (0.0, 3.0)
+            )[0] for _position_x in (0.0, 3.0)
         ],
     )
 
@@ -214,9 +214,9 @@ def compute_colors_on_both_sides(
     return numpy.concatenate(
         [
             scene.compute_ray_colors(
-                ray_origin=numpy.array([CENTER[0] + offset_x, -6.0, CENTER[2]]),
+                ray_origin=numpy.array([CENTER[0] + _offset_x, -6.0, CENTER[2]]),
                 ray_directions=numpy.array([[0.0, 1.0, 0.0]]),
-            ) for offset_x in (-0.5, 0.5)
+            ) for _offset_x in (-0.5, 0.5)
         ],
     )
 
@@ -237,13 +237,13 @@ class TestSurfaceScene_Mirror(unittest.TestCase):
         backdrop = Backdrop(
             zenith_color=(0.2, 0.4, 0.8),
             horizon_color=(0.9, 0.5, 0.2),
-            noise=BackdropNoise(),
+            backdrop_noise=BackdropNoise(),
         )
         scene = SurfaceScene(
             surfaces=[
                 Surface(
                     signed_distance_fn=compute_ball_distance,
-                    bounds=BOUNDS,
+                    bounding_ball=BOUNDING_BALL,
                     material=MIRROR,
                 ),
             ],
@@ -251,12 +251,12 @@ class TestSurfaceScene_Mirror(unittest.TestCase):
             hit_tolerance=1e-6,
         )
         for azimuth, elevation in [(0.0, 0.0), (1.1, 0.4), (4.0, -1.2)]:
-            camera = make_camera(
+            orbital_camera = make_camera(
                 azimuth=azimuth,
                 elevation=elevation,
             )
-            ray_origin = create_camera_rays.compute_camera_position(camera)
-            ray_directions = create_camera_rays.create_camera_rays(camera)
+            ray_origin = create_camera_rays.compute_camera_position(orbital_camera)
+            ray_directions = create_camera_rays.create_camera_rays(orbital_camera)
             offset = numpy.array(CENTER) - ray_origin
             ## from the centre of the ball to the closest point of each ray
             closest_offsets = (ray_directions @ offset)[:, numpy.newaxis] * ray_directions - offset
@@ -295,10 +295,10 @@ class TestSurfaceScene_Mirror(unittest.TestCase):
                 surfaces=[
                     Surface(
                         signed_distance_fn=compute_ball_distance,
-                        bounds=BOUNDS,
+                        bounding_ball=BOUNDING_BALL,
                         material=Material(
                             color=tint,
-                            reflection=1.0,
+                            reflected_fraction=1.0,
                             metalness=metalness,
                         ),
                     ),
@@ -321,7 +321,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
             surfaces=[
                 Surface(
                     signed_distance_fn=compute_ball_distance,
-                    bounds=BOUNDS,
+                    bounding_ball=BOUNDING_BALL,
                 ),
             ],
             light_sources=[
@@ -332,7 +332,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
                     brightness=0.7,
                 ),
             ],
-            lighting=Lighting(ambient=0.2),
+            lighting=Lighting(ambient_brightness=0.2),
             hit_tolerance=1e-6,
         )
         cos_light_angle = math.sqrt(1.0 - (0.5 / RADIUS)**2)
@@ -369,7 +369,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
         ]:
             for ground_color in compute_ground_colors(
                 [ground],
-                ambient=0.0,
+                ambient_brightness=0.0,
                 light_sources=light_sources,
             ):
                 numpy.testing.assert_allclose(ground_color, expected_color, atol=2e-3)
@@ -400,7 +400,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
         numpy.testing.assert_allclose(
             compute_ground_colors(
                 surfaces,
-                ambient=0.0,
+                ambient_brightness=0.0,
                 light_sources=[red_light, blue_light],
             ),
             [[0.0, 0.0, math.sqrt(0.5)], [1.0, 0.0, 0.0]],
@@ -418,17 +418,17 @@ class TestSurfaceScene_Light(unittest.TestCase):
                     surfaces=[
                         Surface(
                             signed_distance_fn=compute_ball_distance,
-                            bounds=BOUNDS,
+                            bounding_ball=BOUNDING_BALL,
                             material=Material(
                                 color=(0.0, 0.0, 0.0),
                                 glossiness=0.0,
-                                specular=1.0,
+                                highlight_strength=1.0,
                             ),
                         ),
                     ],
-                    light_sources=[light_source],
+                    light_sources=[_light_source],
                 ),
-            ) for light_source in (
+            ) for _light_source in (
                 LightSource(elevation=0.0),
                 LightSource(
                     elevation=0.0,
@@ -448,7 +448,7 @@ class TestSurfaceScene_Light(unittest.TestCase):
                 surfaces=[
                     Surface(
                         signed_distance_fn=compute_ball_distance,
-                        bounds=Ball(
+                        bounding_ball=Ball(
                             center=(0.0, 0.0, 0.0),
                             radius=10.0,
                         ),
@@ -468,7 +468,7 @@ class TestSurfaceScene_Functions(unittest.TestCase):
                 surfaces=[
                     Surface(
                         signed_distance_fn=compute_uncompiled_distance,
-                        bounds=BOUNDS,
+                        bounding_ball=BOUNDING_BALL,
                     ),
                 ],
             )
@@ -483,7 +483,7 @@ class TestSurfaceScene_Functions(unittest.TestCase):
                     Surface(
                         signed_distance_fn=compute_sized_ball_distance,
                         signed_distance_params=(radius,),
-                        bounds=Ball(
+                        bounding_ball=Ball(
                             center=(0.0, 0.0, 0.0),
                             radius=1.5,
                         ),
@@ -507,14 +507,14 @@ class TestSurfaceScene_Functions(unittest.TestCase):
             surfaces=[
                 Surface(
                     signed_distance_fn=compute_ball_distance,
-                    bounds=BOUNDS,
+                    bounding_ball=BOUNDING_BALL,
                     material=Material(color=(0.5, 1.0, 1.0)),
                     color_fn=pick_side_color,
                     color_params=(side_colors,),
                 ),
             ],
             light_sources=[],
-            lighting=Lighting(ambient=1.0),
+            lighting=Lighting(ambient_brightness=1.0),
         )
         numpy.testing.assert_allclose(
             compute_colors_on_both_sides(scene),
@@ -530,7 +530,7 @@ class TestSurfaceScene_Functions(unittest.TestCase):
             surfaces=[
                 Surface(
                     signed_distance_fn=compute_ball_distance,
-                    bounds=BOUNDS,
+                    bounding_ball=BOUNDING_BALL,
                     material=Material(glow_color=glow_color),
                     glow_fn=compute_side_glow,
                     glow_params=(0.5,),
@@ -567,13 +567,13 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
                 lighting=NO_AMBIENT,
                 backdrop=WHITE_BACKDROP,
             )
-            for x, expected_color in [
+            for position_x, expected_color in [
                 (0.0, (1.0, 0.0, 0.0)),
                 (2.0, (0.0, 1.0, 0.0)),
                 (9.0, (1.0, 1.0, 1.0)),
             ]:
                 ray_colors = scene.compute_ray_colors(
-                    ray_origin=numpy.array([x, 0.0, 6.0]),
+                    ray_origin=numpy.array([position_x, 0.0, 6.0]),
                     ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
                 )
                 numpy.testing.assert_allclose(ray_colors, [expected_color])
@@ -581,20 +581,24 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
     def test_surfaces_shadow_each_other(
         self,
     ) -> None:
-        """What is above the ground blocks the light at 0, but not at 3; what `bounds` cuts off blocks nothing."""
+        """What is above the ground blocks the light at 0, but not at 3; what `bounding_ball` cuts off blocks nothing."""
         ground = make_level_surface(
             height=0.0,
             radius=5.0,
         )
+        small_roof = make_level_surface(
+            height=20.0,
+            radius=1.0,
+        )
         for surfaces, expected_brightness in [
             ([ground], (0.8, 0.8)),
             ([ground, make_quartic_surface(center_z=20.0)], (0.0, 0.8)),
-            ([ground, make_level_surface(height=20.0, radius=1.0)], (0.0, 0.8)),
+            ([ground, small_roof], (0.0, 0.8)),
         ]:
             numpy.testing.assert_allclose(
                 compute_ground_colors(
                     surfaces,
-                    ambient=0.0,
+                    ambient_brightness=0.0,
                     light_sources=[OVERHEAD_LIGHT],
                 ),
                 numpy.multiply.outer(expected_brightness, (1.0, 1.0, 1.0)),
@@ -615,7 +619,7 @@ class TestSurfaceScene_ManySurfaces(unittest.TestCase):
         )
         blocked_color, open_color = compute_ground_colors(
             [ground, make_quartic_surface(center_z=2.0)],
-            ambient=1.0,
+            ambient_brightness=1.0,
             light_sources=[],
         )
         self.assertLess(blocked_color[0], 0.21)
@@ -670,7 +674,7 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
             surfaces=[
                 Surface(
                     signed_distance_fn=compute_ball_distance,
-                    bounds=BOUNDS,
+                    bounding_ball=BOUNDING_BALL,
                     material=MIRROR,
                 ),
             ],
@@ -706,15 +710,15 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
                 ),
             ],
             light_sources=[OVERHEAD_LIGHT],
-            lighting=Lighting(ambient=0.1),
+            lighting=Lighting(ambient_brightness=0.1),
             light_transmittance_fn=compute_transmittances,
             hit_tolerance=1e-6,
         )
         colors = [
             scene.compute_ray_colors(
-                ray_origin=numpy.array([x, 0.0, 0.1]),
+                ray_origin=numpy.array([_position_x, 0.0, 0.1]),
                 ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
-            )[0] for x in (0.0, 3.0)
+            )[0] for _position_x in (0.0, 3.0)
         ]
         numpy.testing.assert_allclose(
             colors,
@@ -734,7 +738,7 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
             Surface(
                 signed_distance_fn=compute_quartic,
                 signed_distance_params=(3.0,),
-                bounds=Ball(
+                bounding_ball=Ball(
                     center=(0.0, 0.0, 3.0),
                     radius=1.2,
                 ),
@@ -745,7 +749,7 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
                 surfaces=surfaces,
                 light_sources=[],
                 lighting=Lighting(
-                    ambient=1.0,
+                    ambient_brightness=1.0,
                     occlusion_distance=_occlusion_distance,
                 ),
                 hit_tolerance=1e-6,

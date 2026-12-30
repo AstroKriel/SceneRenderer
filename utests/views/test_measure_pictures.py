@@ -48,7 +48,11 @@ class TestPictureTimes(unittest.TestCase):
         self,
     ) -> None:
         picture_times = PictureTimes()
-        add_pictures(picture_times, num_pictures=1, drawing_seconds=0.25)
+        add_pictures(
+            picture_times,
+            num_pictures=1,
+            drawing_seconds=0.25,
+        )
         self.assertEqual(
             picture_times.describe(),
             {
@@ -61,7 +65,11 @@ class TestPictureTimes(unittest.TestCase):
         self,
     ) -> None:
         picture_times = PictureTimes()
-        add_pictures(picture_times, num_pictures=5, drawing_seconds=0.25)
+        add_pictures(
+            picture_times,
+            num_pictures=5,
+            drawing_seconds=0.25,
+        )
         self.assertEqual(picture_times.drawing_seconds, 0.25)
         self.assertEqual(picture_times.pictures_per_second, 1.0)
 
@@ -69,16 +77,33 @@ class TestPictureTimes(unittest.TestCase):
         self,
     ) -> None:
         picture_times = PictureTimes()
-        add_pictures(picture_times, num_pictures=1, drawing_seconds=0.75)
-        add_pictures(picture_times, num_pictures=MAX_RECENT_PICTURES, drawing_seconds=0.25)
+        add_pictures(
+            picture_times,
+            num_pictures=1,
+            drawing_seconds=0.75,
+        )
+        add_pictures(
+            picture_times,
+            num_pictures=MAX_RECENT_PICTURES,
+            drawing_seconds=0.25,
+        )
         self.assertEqual(picture_times.drawing_seconds, 0.25)
 
     def test_another_size_starts_again(
         self,
     ) -> None:
         picture_times = PictureTimes()
-        add_pictures(picture_times, num_pictures=5, drawing_seconds=0.25)
-        add_pictures(picture_times, num_pictures=1, drawing_seconds=0.5, num_pixels_x=160)
+        add_pictures(
+            picture_times,
+            num_pictures=5,
+            drawing_seconds=0.25,
+        )
+        add_pictures(
+            picture_times,
+            num_pictures=1,
+            drawing_seconds=0.5,
+            num_pixels_x=160,
+        )
         self.assertEqual(picture_times.drawing_seconds, 0.5)
         self.assertIsNone(picture_times.pictures_per_second)
 

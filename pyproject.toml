@@ -19,7 +19,8 @@ interactive = ["pygame-ce>=2.5"]
 
 [tool.uv.sources]
 heimdall = { git = "https://github.com/AstroKriel/TypeValidator.git", rev = "0529890c8a3e9e11bc2d26561adabb5c88d61e9d" }
-huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
+huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2" }
+saga = { git = "https://github.com/AstroKriel/FigureManager.git", rev = "3409aa25236724645f2f4353ef23c4996bab2773" }
 
 [build-system]
 requires = ["hatchling"]
@@ -38,6 +39,7 @@ dev = [
   "huginn",
   "pygame-ce>=2.5",
   "pytest>=9.0.2",
+  "saga",
 ]
 
 [tool.pytest.ini_options]
@@ -46,7 +48,7 @@ testpaths = ["utests"]
 
 [tool.pyright]
 include = ["src", "demos", "utests", "vtests"]
-extraPaths = ["src", "demos"]  # demos share the scenes that they show
+extraPaths = ["src", "demos", "vtests"]  # validation tests share the figure that they save
 
 ## --- rules to enforce
 reportMissingImports = true

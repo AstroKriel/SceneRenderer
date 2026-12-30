@@ -8,10 +8,11 @@
 from pathlib import Path
 
 ## third-party
-import matplotlib.pyplot as mpl_plot
 import numpy
 
 ## local
+import plot_convergence
+
 from hlidskjalf.backdrop import create_solid_backdrop
 from hlidskjalf.scene_types import Box, FloatArray
 from hlidskjalf.scenes.volumes import volume_scene
@@ -90,22 +91,6 @@ class TestVolumeScene:
         exact_transmittances = compute_exact_transmittances(impact_parameters)
         return float(numpy.max(numpy.abs(ray_colors[:, 0] - exact_transmittances)))
 
-    def _save_figure(
-        self,
-        errors: list[float],
-    ) -> None:
-        figure_path = Path(__file__).parent.parent / "figures" / "volume_scene_convergence.png"
-        figure_path.parent.mkdir(exist_ok=True)
-        fig, ax = mpl_plot.subplots()
-        ax.loglog(self.cell_counts, errors, "o-", label="measured")
-        reference_errors = [errors[0] * (self.cell_counts[0] / _count)**2 for _count in self.cell_counts]
-        ax.loglog(self.cell_counts, reference_errors, "k--", label="second order")
-        ax.set_xlabel("number of cells along each axis")
-        ax.set_ylabel("largest error in transmittance")
-        ax.legend()
-        fig.savefig(figure_path, dpi=200)
-        mpl_plot.close(fig)
-
     def run(
         self,
     ) -> None:
@@ -116,7 +101,13 @@ class TestVolumeScene:
                 num_cells=_num_cells,
             ) for _num_cells in self.cell_counts
         ]
-        self._save_figure(errors)
+        plot_convergence.save_convergence_figure(
+            resolutions=self.cell_counts,
+            errors=errors,
+            expected_order=self.expected_order,
+            resolution_label="cells along each axis",
+            figure_path=Path(__file__).parent.parent / "figures" / "volume_scene_convergence.png",
+        )
         measured_order = float(numpy.log2(errors[-2] / errors[-1]))
         order_error = abs(measured_order - self.expected_order)
         assert order_error < self.order_tolerance, f"expected order {self.expected_order}; got {measured_order:.3f}."

@@ -42,12 +42,12 @@ def _ensure_light_sources_are_outside(
     for light_index, light_source in enumerate(light_sources):
         light_position = light_source.compute_position()
         for surface_index, surface in enumerate(surfaces):
-            center_distance = math.dist(light_position, surface.bounds.center)
-            if not center_distance > surface.bounds.radius:
+            center_distance = math.dist(light_position, surface.bounding_ball.center)
+            if not center_distance > surface.bounding_ball.radius:
                 raise ValueError(
-                    f"`light_sources` must be outside the `bounds` of every surface; light source {light_index} is"
-                    f" {center_distance} from the centre of the bounds of surface {surface_index}, which have a radius"
-                    f" of {surface.bounds.radius}. Give it a larger `distance`.",
+                    f"`light_sources` must be outside the `bounding_ball` of every surface; light source {light_index} is"
+                    f" {center_distance} from the centre of the ball of surface {surface_index}, which has a radius"
+                    f" of {surface.bounding_ball.radius}. Give it a larger `distance`.",
                 )
 
 
@@ -95,7 +95,8 @@ class SurfaceScene:
         ## copies that cannot change, so that the checks below stay true
         object.__setattr__(self, "surfaces", tuple(self.surfaces))
         object.__setattr__(self, "light_sources", tuple(self.light_sources))
-        if len(self.surfaces) == 0:
+        num_surfaces = len(self.surfaces)
+        if num_surfaces == 0:
             raise ValueError("`surfaces` must hold at least one surface.")
         if not self.hit_tolerance > 0.0:
             raise ValueError(f"`hit_tolerance` must be positive; got {self.hit_tolerance}.")

@@ -22,7 +22,7 @@ from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import (
     DisplayFn,
     FloatArray,
-    OrbitCamera,
+    OrbitalCamera,
     Scene,
 )
 from hlidskjalf.views import (
@@ -47,7 +47,7 @@ except ModuleNotFoundError as error:
 ##
 
 ## returns the scene to show from now on, or `None` if it has not changed
-UpdateFn: TypeAlias = Callable[[], Scene | None]
+LatestSceneFn: TypeAlias = Callable[[], Scene | None]
 
 ##
 ## === GLOBAL PARAMS
@@ -75,17 +75,17 @@ class SceneViewer:
 
     With `show_camera_info`, the view is written in the top left corner, and follows the mouse. With `show_performance`, the speed of the most recent pictures is written in the top right corner; a subclass can add its own lines in `describe_performance`.
 
-    For a scene that changes with time, `update_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
+    For a scene that changes with time, `latest_scene_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
 
     def __init__(
         self,
         scene: Scene,
         *,
-        camera: OrbitCamera,
+        orbital_camera: OrbitalCamera,
         num_passes: int = 1,
         display_fn: DisplayFn | None = None,
-        update_fn: UpdateFn | None = None,
+        latest_scene_fn: LatestSceneFn | None = None,
         show_camera_info: bool = False,
         show_performance: bool = False,
         title: str = "hlidskjalf",
@@ -97,10 +97,10 @@ class SceneViewer:
             allow_zero=False,
         )
         self.scene: Scene = scene
-        self.camera: OrbitCamera = camera
+        self.orbital_camera: OrbitalCamera = orbital_camera
         self.num_passes: int = num_passes
         self.display_fn: DisplayFn | None = display_fn
-        self.update_fn: UpdateFn | None = update_fn
+        self.latest_scene_fn: LatestSceneFn | None = latest_scene_fn
         self.show_camera_info: bool = show_camera_info
         self.show_performance: bool = show_performance
         self.picture_times: PictureTimes = PictureTimes()
@@ -110,7 +110,9 @@ class SceneViewer:
         self.level_index: int = 0
         self.must_finish_picture: bool = True
         self.num_averaged: int = 0
-        self.summed_picture: FloatArray = numpy.zeros((camera.num_pixels_z, camera.num_pixels_x, 3))
+        self.summed_picture: FloatArray = numpy.zeros(
+            (orbital_camera.num_pixels_z, orbital_camera.num_pixels_x, 3),
+        )
 
     @property
     def is_finished(
@@ -123,18 +125,19 @@ class SceneViewer:
         self,
     ) -> int:
         """Choose the finest picture that is expected to be quick enough to draw while moving."""
-        num_pixels = self.camera.num_pixels_x * self.camera.num_pixels_z
+        num_pixels = self.orbital_camera.num_pixels_x * self.orbital_camera.num_pixels_z
         for level_index in reversed(range(len(PIXEL_DIVISORS))):
             num_rays = num_pixels / PIXEL_DIVISORS[level_index]**2
-            if num_rays * self.seconds_per_ray <= MAX_MOVING_SECONDS:
+            expected_seconds = num_rays * self.seconds_per_ray
+            if expected_seconds <= MAX_MOVING_SECONDS:
                 return level_index
         return 0
 
     def _move_to(
         self,
-        camera: OrbitCamera,
+        orbital_camera: OrbitalCamera,
     ) -> None:
-        self.camera = camera
+        self.orbital_camera = orbital_camera
         self.level_index = self._choose_moving_level()
         self.must_finish_picture = True
         self._restart_average()
@@ -149,12 +152,37 @@ class SceneViewer:
         self,
     ) -> None:
         """Switch to the latest scene, if there is a new one; the view and the fineness of the picture stay as they are."""
-        if self.update_fn is None:
+        if self.latest_scene_fn is None:
             return
-        scene = self.update_fn()
+        scene = self.latest_scene_fn()
         if scene is not None:
             self.scene = scene
             self._restart_average()
+
+    def _handle_mouse_motion(
+        self,
+        event: pygame.event.Event,
+    ) -> None:
+        """Rotate or pan the camera while a button is held; otherwise, moving the mouse does nothing."""
+        left_button_is_held, _, right_button_is_held = event.buttons
+        drag_right = event.rel[0] / self.orbital_camera.num_pixels_z
+        drag_down = event.rel[1] / self.orbital_camera.num_pixels_z
+        if left_button_is_held:
+            self._move_to(
+                move_camera.rotate_camera(
+                    self.orbital_camera,
+                    drag_right=drag_right,
+                    drag_down=drag_down,
+                ),
+            )
+        elif right_button_is_held:
+            self._move_to(
+                move_camera.pan_camera(
+                    self.orbital_camera,
+                    drag_right=drag_right,
+                    drag_down=drag_down,
+                ),
+            )
 
     def handle_event(
         self,
@@ -165,26 +193,12 @@ class SceneViewer:
             self.is_open = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self.is_open = False
-        elif event.type == pygame.MOUSEMOTION and event.buttons[0]:
-            self._move_to(
-                move_camera.rotate_camera(
-                    self.camera,
-                    drag_right=event.rel[0] / self.camera.num_pixels_z,
-                    drag_down=event.rel[1] / self.camera.num_pixels_z,
-                ),
-            )
-        elif event.type == pygame.MOUSEMOTION and event.buttons[2]:
-            self._move_to(
-                move_camera.pan_camera(
-                    self.camera,
-                    drag_right=event.rel[0] / self.camera.num_pixels_z,
-                    drag_down=event.rel[1] / self.camera.num_pixels_z,
-                ),
-            )
+        elif event.type == pygame.MOUSEMOTION:
+            self._handle_mouse_motion(event)
         elif event.type == pygame.MOUSEWHEEL:
             self._move_to(
                 move_camera.zoom_camera(
-                    self.camera,
+                    self.orbital_camera,
                     num_notches=event.y,
                 ),
             )
@@ -203,14 +217,14 @@ class SceneViewer:
 
         The first picture after a move is always finished, so that something is drawn during a long drag.
         """
-        start_camera = self.camera
-        camera = move_camera.coarsen_camera(
-            start_camera,
+        start_orbital_camera = self.orbital_camera
+        orbital_camera = move_camera.coarsen_camera(
+            start_orbital_camera,
             pixel_divisor=PIXEL_DIVISORS[self.level_index],
         )
-        ray_origin = create_camera_rays.compute_camera_position(camera)
+        ray_origin = create_camera_rays.compute_camera_position(orbital_camera)
         ray_directions = create_camera_rays.create_camera_rays(
-            camera,
+            orbital_camera,
             pixel_shift=create_camera_rays.compute_pixel_shift(self.num_averaged),
         )
         num_rays = ray_directions.shape[0]
@@ -231,22 +245,24 @@ class SceneViewer:
             start_index = stop_index
             if not self.must_finish_picture:
                 self._handle_waiting_events()
-                if self.camera is not start_camera or not self.is_open:
+                if self.orbital_camera is not start_orbital_camera or not self.is_open:
                     return None
         self.must_finish_picture = False
-        return ray_colors.reshape(camera.num_pixels_z, camera.num_pixels_x, 3)
+        return ray_colors.reshape(orbital_camera.num_pixels_z, orbital_camera.num_pixels_x, 3)
 
     def add_picture(
         self,
         picture: FloatArray,
     ) -> FloatArray:
         """Record that a picture is done, and return what to show: the picture itself, or the average of the full ones so far."""
-        if self.level_index < len(PIXEL_DIVISORS) - 1:
+        picture_is_coarse = self.level_index < len(PIXEL_DIVISORS) - 1
+        if picture_is_coarse:
             self.level_index += 1
             return picture
-        self.summed_picture += picture
-        self.num_averaged += 1
-        return self.summed_picture / self.num_averaged
+        else:
+            self.summed_picture += picture
+            self.num_averaged += 1
+            return self.summed_picture / self.num_averaged
 
     def describe_performance(
         self,
@@ -281,7 +297,7 @@ class SceneViewer:
     ) -> None:
         self._add_panel(
             window=window,
-            panel=camera_info.draw_camera_panel(self.camera),
+            panel=camera_info.draw_camera_panel(self.orbital_camera),
             is_on_right=False,
         )
 
@@ -290,14 +306,15 @@ class SceneViewer:
         window: pygame.Surface,
     ) -> None:
         values = self.describe_performance()
-        if len(values) == 0:
+        num_values = len(values)
+        if num_values == 0:
             return
         self._add_panel(
             window=window,
             panel=draw_panels.draw_text_panel(
                 values,
-                num_pixels_x=self.camera.num_pixels_x,
-                num_pixels_z=self.camera.num_pixels_z,
+                num_pixels_x=self.orbital_camera.num_pixels_x,
+                num_pixels_z=self.orbital_camera.num_pixels_z,
             ),
             is_on_right=True,
         )
@@ -312,12 +329,7 @@ class SceneViewer:
             picture = self.display_fn(picture)
         pixel_values = (255.0 * numpy.clip(picture, 0.0, 1.0)).astype(numpy.uint8)
         ## pygame puts the horizontal axis first
-        surface = pygame.surfarray.make_surface(
-            pixel_values.swapaxes(
-                0,
-                1,
-            ),
-        )
+        surface = pygame.surfarray.make_surface(pixel_values.swapaxes(0, 1))
         pygame.transform.smoothscale(surface, window.get_size(), window)
         ## added after scaling, so that the text stays sharp while the picture is coarse
         if self.show_camera_info:
@@ -333,12 +345,14 @@ class SceneViewer:
         ## only the display is needed; `pygame.init` would also open the sound card
         pygame.display.init()
         try:
-            window = pygame.display.set_mode((self.camera.num_pixels_x, self.camera.num_pixels_z))
+            window = pygame.display.set_mode(
+                (self.orbital_camera.num_pixels_x, self.orbital_camera.num_pixels_z),
+            )
             pygame.display.set_caption(self.title)
             ## the first call compiles the loops, so it would make the rays look slow
             self.scene.compute_ray_colors(
-                ray_origin=create_camera_rays.compute_camera_position(self.camera),
-                ray_directions=create_camera_rays.create_camera_rays(self.camera)[:1],
+                ray_origin=create_camera_rays.compute_camera_position(self.orbital_camera),
+                ray_directions=create_camera_rays.create_camera_rays(self.orbital_camera)[:1],
             )
             while self.is_open:
                 self._handle_waiting_events()

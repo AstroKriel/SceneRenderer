@@ -2,7 +2,7 @@
 """
 Look at a ray traced mirror ball in front of a backdrop: explore it in a window, save a picture of it, or save an animation that goes around it.
 
-Run it with `uv run demos/demo_mirror_ball.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `CAMERA` to save it as a snapshot or an orbit, next to this script. To try another shape, edit `compute_distance`; if it is larger, also widen `bounds`.
+Run it with `uv run demos/demo_mirror_ball.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `ORBITAL_CAMERA` to save it as a snapshot or an orbit, next to this script. To try another shape, edit `compute_distance`; if it is larger, also widen `bounding_ball`.
 """
 
 ##
@@ -21,7 +21,7 @@ from huginn import manage_log
 
 ## local
 from hlidskjalf.backdrop import Backdrop, BackdropNoise
-from hlidskjalf.scene_types import Ball, OrbitCamera
+from hlidskjalf.scene_types import Ball, OrbitalCamera
 from hlidskjalf.scenes.surfaces.material_types import Material
 from hlidskjalf.scenes.surfaces.surface_scene import SurfaceScene
 from hlidskjalf.scenes.surfaces.surface_types import Surface
@@ -38,7 +38,7 @@ VIEW: Views = Views.INTERACTIVE
 SHOW_CAMERA_INFO: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent
 NUM_PASSES: int = 8
-CAMERA: OrbitCamera = OrbitCamera(
+ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
     target=(0.0, 0.0, 0.0),
     distance=4.0,
     azimuth=0.0,
@@ -50,7 +50,7 @@ CAMERA: OrbitCamera = OrbitCamera(
 BACKDROP: Backdrop = Backdrop(
     zenith_color=(0.75, 0.88, 1.00),
     horizon_color=(0.10, 0.16, 0.30),
-    noise=BackdropNoise(
+    backdrop_noise=BackdropNoise(
         width=0.3,
         strength=0.25,
         seed=1,
@@ -76,14 +76,14 @@ SCENE: SurfaceScene = SurfaceScene(
     surfaces=[
         Surface(
             signed_distance_fn=compute_distance,
-            bounds=Ball(
+            bounding_ball=Ball(
                 center=(0.0, 0.0, 0.0),
                 radius=1.1,
             ),
             ## black, so that all of the light from the ball is reflected
             material=Material(
                 color=(0.0, 0.0, 0.0),
-                reflection=0.85,
+                reflected_fraction=0.85,
             ),
         ),
     ],
@@ -100,9 +100,9 @@ SCENE: SurfaceScene = SurfaceScene(
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(f"showing a mirror ball; view: {VIEW.value}")
-    last_camera = choose_view.show_scene(
+    last_orbital_camera = choose_view.show_scene(
         SCENE,
-        camera=CAMERA,
+        orbital_camera=ORBITAL_CAMERA,
         view=VIEW,
         output_dir=OUTPUT_DIR,
         scene_name="mirror_ball",
@@ -110,8 +110,8 @@ def main() -> None:
         show_camera_info=SHOW_CAMERA_INFO,
     )
     if VIEW is Views.INTERACTIVE:
-        manage_log.log_note("to save this view, paste these lines into `CAMERA`, and change `VIEW`:")
-        manage_log.log_return(camera_info.format_camera_lines(last_camera))
+        manage_log.log_note("to save this view, paste these lines into `ORBITAL_CAMERA`, and change `VIEW`:")
+        manage_log.log_return(camera_info.format_camera_lines(last_orbital_camera))
     else:
         manage_log.log_outcome(
             f"saved the {VIEW.value} in {OUTPUT_DIR}",

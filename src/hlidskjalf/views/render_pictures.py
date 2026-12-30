@@ -20,7 +20,7 @@ from heimdall import validate_types
 from hlidskjalf import create_camera_rays
 from hlidskjalf.scene_types import (
     FloatArray,
-    OrbitCamera,
+    OrbitalCamera,
     Scene,
 )
 
@@ -32,7 +32,7 @@ from hlidskjalf.scene_types import (
 def render_picture(
     scene: Scene,
     *,
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     num_passes: int = 1,
 ) -> FloatArray:
     """
@@ -46,16 +46,16 @@ def render_picture(
         require_positive=True,
         allow_zero=False,
     )
-    summed_colors = numpy.zeros((camera.num_pixels_z * camera.num_pixels_x, 3))
+    summed_colors = numpy.zeros((orbital_camera.num_pixels_z * orbital_camera.num_pixels_x, 3))
     for pass_index in range(num_passes):
         summed_colors += scene.compute_ray_colors(
-            ray_origin=create_camera_rays.compute_camera_position(camera),
+            ray_origin=create_camera_rays.compute_camera_position(orbital_camera),
             ray_directions=create_camera_rays.create_camera_rays(
-                camera,
+                orbital_camera,
                 pixel_shift=create_camera_rays.compute_pixel_shift(pass_index),
             ),
         )
-    return (summed_colors / num_passes).reshape(camera.num_pixels_z, camera.num_pixels_x, 3)
+    return (summed_colors / num_passes).reshape(orbital_camera.num_pixels_z, orbital_camera.num_pixels_x, 3)
 
 
 def save_picture(
@@ -84,7 +84,8 @@ def save_animation(
         Image.fromarray(numpy.round(255.0 * numpy.clip(_picture, 0.0, 1.0)).astype(numpy.uint8))
         for _picture in pictures
     ]
-    if len(frames) == 0:
+    num_frames = len(frames)
+    if num_frames == 0:
         raise ValueError("`pictures` must hold at least one picture.")
     file_path.parent.mkdir(
         parents=True,
@@ -94,7 +95,7 @@ def save_animation(
         file_path,
         save_all=True,
         append_images=frames[1:],
-        duration=1000.0 * num_seconds / len(frames),
+        duration=1000.0 * num_seconds / num_frames,
         loop=0,  # forever
     )
 

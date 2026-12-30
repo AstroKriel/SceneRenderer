@@ -89,7 +89,11 @@ class TestWireframe_Edges(unittest.TestCase):
         self,
     ) -> None:
         ray_directions = numpy.random.default_rng(1).normal(size=(20_000, 3))
-        ray_directions /= numpy.linalg.norm(ray_directions, axis=1, keepdims=True)
+        ray_directions /= numpy.linalg.norm(
+            ray_directions,
+            axis=1,
+            keepdims=True,
+        )
         ray_origin = numpy.array([0.4, -2.0, 0.3])
         lower_corners, upper_corners = wireframe.compute_edge_bounds(
             BOX,
