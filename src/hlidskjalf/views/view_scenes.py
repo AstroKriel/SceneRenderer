@@ -12,6 +12,7 @@ from typing import TypeAlias
 
 ## third-party
 import numpy
+from numpy.typing import NDArray
 
 ## personal (remote)
 from heimdall import validate_types
@@ -24,7 +25,12 @@ from hlidskjalf.scene_types import (
     OrbitCamera,
     Scene,
 )
-from hlidskjalf.views import camera_info, move_camera
+from hlidskjalf.views import (
+    camera_info,
+    draw_panels,
+    move_camera,
+)
+from hlidskjalf.views.measure_pictures import PictureTimes
 
 ## pygame prints a greeting when it is imported, unless this is set first
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
@@ -67,7 +73,7 @@ class SceneViewer:
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until there is one ray per pixel. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
-    With `show_camera_info`, the view is written in the top left corner, and follows the mouse.
+    With `show_camera_info`, the view is written in the top left corner, and follows the mouse. With `show_performance`, the speed of the most recent pictures is written in the top right corner; a subclass can add its own lines in `describe_performance`.
 
     For a scene that changes with time, `update_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
@@ -81,6 +87,7 @@ class SceneViewer:
         display_fn: DisplayFn | None = None,
         update_fn: UpdateFn | None = None,
         show_camera_info: bool = False,
+        show_performance: bool = False,
         title: str = "hlidskjalf",
     ) -> None:
         validate_types.ensure_finite_int(
@@ -95,6 +102,8 @@ class SceneViewer:
         self.display_fn: DisplayFn | None = display_fn
         self.update_fn: UpdateFn | None = update_fn
         self.show_camera_info: bool = show_camera_info
+        self.show_performance: bool = show_performance
+        self.picture_times: PictureTimes = PictureTimes()
         self.title: str = title
         self.is_open: bool = True
         self.seconds_per_ray: float = 1e-6
@@ -239,19 +248,58 @@ class SceneViewer:
         self.num_averaged += 1
         return self.summed_picture / self.num_averaged
 
-    def _add_camera_info(
+    def describe_performance(
         self,
+    ) -> dict[str, str]:
+        """Write what `show_performance` shows, by name; nothing is shown while it is empty."""
+        return self.picture_times.describe()
+
+    def _add_panel(
+        self,
+        *,
         window: pygame.Surface,
+        panel: NDArray[numpy.uint8],
+        is_on_right: bool,
     ) -> None:
-        panel = camera_info.draw_camera_panel(self.camera)
         num_rows, num_cols, _ = panel.shape
+        if is_on_right:
+            left_index = window.get_width() - num_cols
+        else:
+            left_index = 0
         window.blit(
             pygame.image.frombuffer(
                 panel.tobytes(),
                 (num_cols, num_rows),
                 "RGBA",
             ),
-            (0, 0),
+            (left_index, 0),
+        )
+
+    def _add_camera_info(
+        self,
+        window: pygame.Surface,
+    ) -> None:
+        self._add_panel(
+            window=window,
+            panel=camera_info.draw_camera_panel(self.camera),
+            is_on_right=False,
+        )
+
+    def _add_performance(
+        self,
+        window: pygame.Surface,
+    ) -> None:
+        values = self.describe_performance()
+        if len(values) == 0:
+            return
+        self._add_panel(
+            window=window,
+            panel=draw_panels.draw_text_panel(
+                values,
+                num_pixels_x=self.camera.num_pixels_x,
+                num_pixels_z=self.camera.num_pixels_z,
+            ),
+            is_on_right=True,
         )
 
     def _show_picture(
@@ -274,6 +322,8 @@ class SceneViewer:
         ## added after scaling, so that the text stays sharp while the picture is coarse
         if self.show_camera_info:
             self._add_camera_info(window)
+        if self.show_performance:
+            self._add_performance(window)
         pygame.display.flip()
 
     def run(
@@ -292,6 +342,7 @@ class SceneViewer:
             )
             while self.is_open:
                 self._handle_waiting_events()
+                start_seconds = time.perf_counter()
                 self.update_scene()
                 if self.is_finished:
                     pygame.time.wait(IDLE_MILLISECONDS)
@@ -301,6 +352,12 @@ class SceneViewer:
                     self._show_picture(
                         window=window,
                         picture=self.add_picture(picture),
+                    )
+                    self.picture_times.add_picture(
+                        num_pixels_x=picture.shape[1],
+                        num_pixels_z=picture.shape[0],
+                        start_seconds=start_seconds,
+                        stop_seconds=time.perf_counter(),
                     )
         finally:
             pygame.display.quit()

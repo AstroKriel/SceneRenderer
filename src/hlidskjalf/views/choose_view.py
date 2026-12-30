@@ -86,6 +86,7 @@ def _explore_scene(
     num_passes: int,
     display_fn: DisplayFn | None,
     show_camera_info: bool,
+    show_performance: bool,
 ) -> OrbitCamera:
     ## imported here, because the other views should work without `pygame`
     from hlidskjalf.views import view_scenes
@@ -95,6 +96,7 @@ def _explore_scene(
         num_passes=num_passes,
         display_fn=display_fn,
         show_camera_info=show_camera_info,
+        show_performance=show_performance,
         title=title,
     )
     viewer.run()
@@ -111,6 +113,7 @@ def show_scene(
     num_passes: int = 1,
     display_fn: DisplayFn | None = None,
     show_camera_info: bool = False,
+    show_performance: bool = False,
     num_orbit_frames: int = 36,
     orbit_seconds: float = 4.8,
 ) -> OrbitCamera:
@@ -130,6 +133,9 @@ def show_scene(
 
     - `show_camera_info`:
         Write the view in the top left corner; in the window, it follows the mouse.
+
+    - `show_performance`:
+        Write how quickly pictures are drawn in the top right corner of the window; the other views ignore it.
 
     - `num_orbit_frames`, `orbit_seconds`:
         Only used by an orbit, which starts at the azimuth of `camera`.
@@ -155,6 +161,7 @@ def show_scene(
             num_passes=num_passes,
             display_fn=display_fn,
             show_camera_info=show_camera_info,
+            show_performance=show_performance,
         )
     elif resolved_view is Views.ORBIT:
         orbit_cameras = move_camera.create_orbit_cameras(
