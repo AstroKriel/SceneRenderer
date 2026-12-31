@@ -6,6 +6,7 @@
 
 ## stdlib
 import math
+
 from dataclasses import dataclass
 
 ## personal (remote)
@@ -118,7 +119,8 @@ class Material:
     ) -> float:
         """The brightness at the middle of a highlight; it changes with glossiness so that the total light does not."""
         ## the light in a highlight goes as peak / (exponent + 2)
-        return self.highlight_strength * (self.highlight_exponent + 2.0) / (REFERENCE_HIGHLIGHT_EXPONENT + 2.0)
+        return self.highlight_strength * (self.highlight_exponent +
+                                          2.0) / (REFERENCE_HIGHLIGHT_EXPONENT + 2.0)
 
 
 ## } MODULE

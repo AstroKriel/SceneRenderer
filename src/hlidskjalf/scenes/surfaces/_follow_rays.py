@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 ## third-party
 import numpy
+
 from numpy.typing import NDArray
 
 ## local
@@ -64,6 +65,7 @@ class _FollowedRays:
     start_distances: FloatArray
     weights: FloatArray
     colors: FloatArray
+
 
 ##
 ## === LIGHT THAT ARRIVES
@@ -207,7 +209,8 @@ def _bounce_off_surface(
     """Add the light from the points where rays hit `surface`, and turn those rays into their reflections; both in place."""
     distances = hit_distances[hit_indices]
     points = (
-        followed_rays.origins[hit_indices] + distances[:, numpy.newaxis] * followed_rays.directions[hit_indices]
+        followed_rays.origins[hit_indices] +
+        distances[:, numpy.newaxis] * followed_rays.directions[hit_indices]
     )
     offsets = hit_tolerance * distances
     normals, color_strengths, glow_strengths = _measure_surfaces.describe_points(

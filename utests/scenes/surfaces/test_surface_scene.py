@@ -158,7 +158,7 @@ def make_level_surface(
     """Level ground that reaches as far as `radius`, over the origin."""
     return Surface(
         signed_distance_fn=compute_level_distance,
-        signed_distance_params=(height,),
+        signed_distance_params=(height, ),
         bounding_ball=Ball(
             center=(0.0, 0.0, height),
             radius=radius,
@@ -174,7 +174,7 @@ def make_quartic_surface(
 ) -> Surface:
     return Surface(
         signed_distance_fn=compute_quartic,
-        signed_distance_params=(center_z,),
+        signed_distance_params=(center_z, ),
         bounding_ball=Ball(
             center=(0.0, 0.0, center_z),
             radius=1.2,
@@ -454,7 +454,10 @@ class TestSurfaceScene_Light(unittest.TestCase):
                         ),
                     ),
                 ],
-                light_sources=[LightSource(distance=20.0), LightSource(distance=5.0)],
+                light_sources=[
+                    LightSource(distance=20.0),
+                    LightSource(distance=5.0),
+                ],
             )
 
 
@@ -482,7 +485,7 @@ class TestSurfaceScene_Functions(unittest.TestCase):
                 surfaces=[
                     Surface(
                         signed_distance_fn=compute_sized_ball_distance,
-                        signed_distance_params=(radius,),
+                        signed_distance_params=(radius, ),
                         bounding_ball=Ball(
                             center=(0.0, 0.0, 0.0),
                             radius=1.5,
@@ -510,7 +513,7 @@ class TestSurfaceScene_Functions(unittest.TestCase):
                     bounding_ball=BOUNDING_BALL,
                     material=Material(color=(0.5, 1.0, 1.0)),
                     color_fn=pick_side_color,
-                    color_params=(side_colors,),
+                    color_params=(side_colors, ),
                 ),
             ],
             light_sources=[],
@@ -533,7 +536,7 @@ class TestSurfaceScene_Functions(unittest.TestCase):
                     bounding_ball=BOUNDING_BALL,
                     material=Material(glow_color=glow_color),
                     glow_fn=compute_side_glow,
-                    glow_params=(0.5,),
+                    glow_params=(0.5, ),
                 ),
             ],
             light_sources=[],
@@ -737,7 +740,7 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
             ),
             Surface(
                 signed_distance_fn=compute_quartic,
-                signed_distance_params=(3.0,),
+                signed_distance_params=(3.0, ),
                 bounding_ball=Ball(
                     center=(0.0, 0.0, 3.0),
                     radius=1.2,

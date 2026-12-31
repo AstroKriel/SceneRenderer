@@ -9,6 +9,7 @@ import math
 
 ## third-party
 import numpy
+
 from numpy.typing import NDArray
 
 ## local

@@ -11,10 +11,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
 from pathlib import Path
 
 ## third-party
 import numpy
+
 from matplotlib import image as mpl_image
 from PIL import Image
 
@@ -155,7 +157,10 @@ class TestFormatCamera(unittest.TestCase):
                     target=(0.12 * length_unit, -0.3 * length_unit, 1e-17 * length_unit),
                     distance=2.349 * length_unit,
                 )
-                values = {_name: eval(_text) for _name, _text in camera_info.format_camera(orbital_camera).items()}
+                values = {
+                    _name: eval(_text)
+                    for _name, _text in camera_info.format_camera(orbital_camera).items()
+                }
                 pasted_orbital_camera = dataclasses.replace(orbital_camera, **values)
                 numpy.testing.assert_allclose(
                     pasted_orbital_camera.target,
@@ -163,7 +168,11 @@ class TestFormatCamera(unittest.TestCase):
                     rtol=0.0,
                     atol=1e-3 * orbital_camera.distance,
                 )
-                self.assertAlmostEqual(pasted_orbital_camera.distance / orbital_camera.distance, 1.0, places=3)
+                self.assertAlmostEqual(
+                    pasted_orbital_camera.distance / orbital_camera.distance,
+                    1.0,
+                    places=3,
+                )
                 self.assertEqual(pasted_orbital_camera.azimuth, orbital_camera.azimuth)
 
 

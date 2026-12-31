@@ -7,6 +7,7 @@
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## local
@@ -128,7 +129,14 @@ def shade_hits(
         surface_color, mirror_color = _compute_tints(
             ray_direction,
             normal,
-            (color_strengths[point_index, 0], color_strengths[point_index, 1], color_strengths[point_index, 2]),
+            (
+                color_strengths[point_index, 0],
+                color_strengths[point_index, 1],
+                color_strengths[
+                    point_index,
+                    2,
+                ],
+            ),
             material_params,
         )
         point_color = _shade_surface.shade_point(
@@ -170,9 +178,10 @@ def shade_hits(
             for axis_index in range(3):
                 ray_origins[ray_index, axis_index] = reflected_origin[axis_index]
                 ray_directions[ray_index, axis_index] = reflected_direction[axis_index]
-                ray_weights[ray_index, axis_index] *= (
-                    fog_transmittance * reflected_fraction * mirror_color[axis_index]
-                )
+                ray_weights[
+                    ray_index,
+                    axis_index,
+                ] *= (fog_transmittance * reflected_fraction * mirror_color[axis_index])
 
 
 ## } MODULE

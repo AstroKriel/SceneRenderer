@@ -10,6 +10,7 @@ from typing import Any
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## local

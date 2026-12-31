@@ -9,6 +9,7 @@ from typing import Any
 
 ## third-party
 import numba
+
 from numpy.typing import NDArray
 
 ##

@@ -6,6 +6,7 @@
 
 ## stdlib
 import math
+
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -82,7 +83,7 @@ class SurfaceScene:
     """
 
     surfaces: Sequence[Surface]
-    light_sources: Sequence[LightSource] = (LightSource(),)
+    light_sources: Sequence[LightSource] = (LightSource(), )
     lighting: Lighting = Lighting()
     light_transmittance_fn: LightTransmittanceFn | None = None
     backdrop: Backdrop = BLACK_BACKDROP

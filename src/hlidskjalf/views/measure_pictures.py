@@ -39,9 +39,7 @@ class PictureTimes:
 
     num_pixels_x: int = 0
     num_pixels_z: int = 0
-    _recent_pictures: deque[_TimedPicture] = field(
-        default_factory=lambda: deque(maxlen=MAX_RECENT_PICTURES),
-    )
+    _recent_pictures: deque[_TimedPicture] = field(default_factory=lambda: deque(maxlen=MAX_RECENT_PICTURES))
 
     def add_picture(
         self,
@@ -71,7 +69,9 @@ class PictureTimes:
         num_recent_pictures = len(self._recent_pictures)
         if num_recent_pictures == 0:
             return None
-        total_seconds = sum(_picture.stop_seconds - _picture.start_seconds for _picture in self._recent_pictures)
+        total_seconds = sum(
+            _picture.stop_seconds - _picture.start_seconds for _picture in self._recent_pictures
+        )
         return total_seconds / num_recent_pictures
 
     @property

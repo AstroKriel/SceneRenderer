@@ -6,11 +6,13 @@
 
 ## stdlib
 import unittest
+
 from typing import Any
 
 ## third-party
 import numpy
 import pygame
+
 from numpy.typing import NDArray
 
 ## local

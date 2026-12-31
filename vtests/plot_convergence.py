@@ -9,6 +9,7 @@ from pathlib import Path
 
 ## third-party
 import numpy
+
 from matplotlib import ticker as mpl_ticker
 
 ## personal (remote)
