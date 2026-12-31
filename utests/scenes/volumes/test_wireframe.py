@@ -78,15 +78,7 @@ class TestWireframe_Edges(unittest.TestCase):
             line_width=LINE_WIDTH,
         )
         centers = 0.5 * (lower_corners + upper_corners)
-        self.assertEqual(
-            len(
-                numpy.unique(
-                    centers,
-                    axis=0,
-                ),
-            ),
-            12,
-        )
+        self.assertEqual(len(numpy.unique(centers, axis=0)), 12)
         ## the lengths of the four edges along each axis, and one line width where they overlap
         numpy.testing.assert_allclose(
             numpy.max(upper_corners - lower_corners, axis=1),

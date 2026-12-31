@@ -39,9 +39,7 @@ class PictureTimes:
 
     num_pixels_x: int = 0
     num_pixels_z: int = 0
-    _recent_pictures: deque[_TimedPicture] = field(
-        default_factory=lambda: deque(maxlen=MAX_RECENT_PICTURES),
-    )
+    _recent_pictures: deque[_TimedPicture] = field(default_factory=lambda: deque(maxlen=MAX_RECENT_PICTURES))
 
     def add_picture(
         self,

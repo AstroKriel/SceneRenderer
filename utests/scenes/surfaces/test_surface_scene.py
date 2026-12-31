@@ -369,8 +369,8 @@ class TestSurfaceScene_Light(unittest.TestCase):
         ]:
             for ground_color in compute_ground_colors(
                 [ground],
-                    ambient_brightness=0.0,
-                    light_sources=light_sources,
+                ambient_brightness=0.0,
+                light_sources=light_sources,
             ):
                 numpy.testing.assert_allclose(ground_color, expected_color, atol=2e-3)
 

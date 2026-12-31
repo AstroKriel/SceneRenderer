@@ -61,15 +61,7 @@ def _compute_tints(
     )
     mirror_color = vector_operators.blend_vectors((1.0, 1.0, 1.0), surface_color, material_params.metalness)
     if material_params.film_thickness > 0.0:
-        cos_view_angle = min(
-            abs(
-                vector_operators.compute_dot_product(
-                    ray_direction,
-                    normal,
-                ),
-            ),
-            1.0,
-        )
+        cos_view_angle = min(abs(vector_operators.compute_dot_product(ray_direction, normal)), 1.0)
         film_color = _compute_film_colors.compute_film_color(cos_view_angle, material_params.film_thickness)
         surface_color = vector_operators.multiply_vectors(surface_color, film_color)
         mirror_color = vector_operators.multiply_vectors(mirror_color, film_color)

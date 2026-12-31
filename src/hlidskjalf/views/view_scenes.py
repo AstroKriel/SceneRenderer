@@ -331,12 +331,7 @@ class SceneViewer:
             picture = self.display_fn(picture)
         pixel_values = (255.0 * numpy.clip(picture, 0.0, 1.0)).astype(numpy.uint8)
         ## pygame puts the horizontal axis first
-        surface = pygame.surfarray.make_surface(
-            pixel_values.swapaxes(
-                0,
-                1,
-            ),
-        )
+        surface = pygame.surfarray.make_surface(pixel_values.swapaxes(0, 1))
         pygame.transform.smoothscale(surface, window.get_size(), window)
         ## added after scaling, so that the text stays sharp while the picture is coarse
         if self.show_camera_info:
