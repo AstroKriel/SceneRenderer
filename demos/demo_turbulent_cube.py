@@ -74,12 +74,7 @@ def generate_log_density() -> FloatArray:
     """Generate the logarithm of a lognormal density with the spectrum of turbulence; the median density is 1."""
     ## the number of waves that fit into the box along each axis
     wavenumbers = numpy.fft.fftfreq(NUM_CELLS, d=1.0 / NUM_CELLS)
-    k_x, k_y, k_z = numpy.meshgrid(
-        wavenumbers,
-        wavenumbers,
-        wavenumbers,
-        indexing="ij",
-    )
+    k_x, k_y, k_z = numpy.meshgrid(wavenumbers, wavenumbers, wavenumbers, indexing="ij")
     k_magnitudes = numpy.sqrt(k_x**2 + k_y**2 + k_z**2)
     is_small_enough = k_magnitudes >= 1.0 / LARGEST_STRUCTURE
     ## a shell of radius k holds about k^2 waves, so each carries energy k^(exponent - 2), and its amplitude is the root

@@ -83,12 +83,7 @@ class TestSceneViewer(unittest.TestCase):
         self,
     ) -> None:
         scene_viewer = make_scene_viewer()
-        scene_viewer.handle_event(
-            pygame.event.Event(
-                pygame.MOUSEWHEEL,
-                y=1,
-            ),
-        )
+        scene_viewer.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
         self.assertLess(scene_viewer.orbital_camera.distance, 2.0)
 
     def test_right_drag_pans(
@@ -109,12 +104,7 @@ class TestSceneViewer(unittest.TestCase):
         self,
     ) -> None:
         scene_viewer = make_scene_viewer()
-        scene_viewer.handle_event(
-            pygame.event.Event(
-                pygame.KEYDOWN,
-                key=pygame.K_ESCAPE,
-            ),
-        )
+        scene_viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
         self.assertFalse(scene_viewer.is_open)
 
     def test_camera_info_follows_the_view(
@@ -187,12 +177,7 @@ class TestSceneViewer(unittest.TestCase):
         numpy.testing.assert_array_equal(scene_viewer.add_picture(dark_picture + 1.0), 0.5)
         self.assertTrue(scene_viewer.is_finished)
         ## moving starts the average again
-        scene_viewer.handle_event(
-            pygame.event.Event(
-                pygame.MOUSEWHEEL,
-                y=1,
-            ),
-        )
+        scene_viewer.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
         self.assertFalse(scene_viewer.is_finished)
         numpy.testing.assert_array_equal(scene_viewer.summed_picture, 0.0)
 

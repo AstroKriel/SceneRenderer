@@ -49,12 +49,7 @@ def compute_ball_interval(
     half_linear_term = ray_directions @ offset_from_center
     constant_term = offset_from_center @ offset_from_center - ball.radius**2
     ## a negative discriminant means the ray misses; clamping it to zero gives an empty interval
-    half_chords = numpy.sqrt(
-        numpy.maximum(
-            half_linear_term**2 - constant_term,
-            0.0,
-        ),
-    )
+    half_chords = numpy.sqrt(numpy.maximum(half_linear_term**2 - constant_term, 0.0))
     enter_distances = numpy.maximum(-half_linear_term - half_chords, 0.0)
     exit_distances = numpy.maximum(-half_linear_term + half_chords, 0.0)
     return enter_distances, exit_distances
@@ -92,10 +87,7 @@ def compute_box_interval(
             enter_distances,
             numpy.minimum(distances_to_lower, distances_to_upper),
         )
-        exit_distances = numpy.minimum(
-            exit_distances,
-            numpy.maximum(distances_to_lower, distances_to_upper),
-        )
+        exit_distances = numpy.minimum(exit_distances, numpy.maximum(distances_to_lower, distances_to_upper))
     exit_distances = numpy.maximum(exit_distances, enter_distances)
     return enter_distances, exit_distances
 

@@ -78,10 +78,7 @@ def zoom_camera(
     num_notches: float,
 ) -> OrbitalCamera:
     """Move the camera closer for positive notches of the mouse wheel, and away for negative ones."""
-    return dataclasses.replace(
-        orbital_camera,
-        distance=orbital_camera.distance * ZOOM_PER_NOTCH**num_notches,
-    )
+    return dataclasses.replace(orbital_camera, distance=orbital_camera.distance * ZOOM_PER_NOTCH**num_notches)
 
 
 def create_orbit_cameras(

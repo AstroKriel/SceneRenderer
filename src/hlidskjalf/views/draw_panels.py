@@ -46,22 +46,14 @@ def draw_text_panel(
     text = "\n".join(f"{_name:<{name_width}} = {_value}" for _name, _value in values.items())
     font_size = max(
         MIN_FONT_SIZE,
-        min(
-            num_pixels_x / FONT_SIZES_PER_WIDTH,
-            num_pixels_z / FONT_SIZES_PER_HEIGHT,
-        ),
+        min(num_pixels_x / FONT_SIZES_PER_WIDTH, num_pixels_z / FONT_SIZES_PER_HEIGHT),
     )
     ## matplotlib brings this font along, so the text looks the same on every computer
-    font = ImageFont.truetype(
-        font_manager.findfont("DejaVu Sans Mono"),
-        size=font_size,
-    )
+    font = ImageFont.truetype(font_manager.findfont("DejaVu Sans Mono"), size=font_size)
     margin = 0.6 * font_size
-    _, _, text_right, text_bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).multiline_textbbox(
-        (margin, margin),
-        text,
-        font=font,
-    )
+    _, _, text_right, text_bottom = ImageDraw.Draw(
+        Image.new("RGBA", (1, 1)),
+    ).multiline_textbbox((margin, margin), text, font=font)
     panel = Image.new(
         mode="RGBA",
         size=(math.ceil(text_right + margin), math.ceil(text_bottom + margin)),

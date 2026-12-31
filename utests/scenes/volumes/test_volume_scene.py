@@ -52,12 +52,7 @@ class TestVolumeScene(unittest.TestCase):
     def test_uniform_cube_matches_beer_lambert(
         self,
     ) -> None:
-        scene = make_scene(
-            numpy.full(
-                (4, 6, 8),
-                0.5,
-            ),
-        )
+        scene = make_scene(numpy.full((4, 6, 8), 0.5))
         ray_colors = scene.compute_ray_colors(
             ray_origin=numpy.array([0.0, -3.0, 0.0]),
             ray_directions=numpy.array([[0.0, 1.0, 0.0]]),
@@ -68,12 +63,7 @@ class TestVolumeScene(unittest.TestCase):
     def test_miss_shows_background(
         self,
     ) -> None:
-        scene = make_scene(
-            numpy.full(
-                (4, 4, 4),
-                0.5,
-            ),
-        )
+        scene = make_scene(numpy.full((4, 4, 4), 0.5))
         ray_colors = scene.compute_ray_colors(
             ray_origin=numpy.array([0.0, -3.0, 0.0]),
             ray_directions=numpy.array([[1.0, 0.0, 0.0]]),

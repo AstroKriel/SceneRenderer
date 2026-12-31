@@ -198,12 +198,7 @@ class SceneViewer:
         elif event.type == pygame.MOUSEMOTION:
             self._handle_mouse_motion(event)
         elif event.type == pygame.MOUSEWHEEL:
-            self._move_to(
-                move_camera.zoom_camera(
-                    self.orbital_camera,
-                    num_notches=event.y,
-                ),
-            )
+            self._move_to(move_camera.zoom_camera(self.orbital_camera, num_notches=event.y))
 
     def _handle_waiting_events(
         self,
@@ -284,14 +279,7 @@ class SceneViewer:
             left_index = window.get_width() - num_cols
         else:
             left_index = 0
-        window.blit(
-            pygame.image.frombuffer(
-                panel.tobytes(),
-                (num_cols, num_rows),
-                "RGBA",
-            ),
-            (left_index, 0),
-        )
+        window.blit(pygame.image.frombuffer(panel.tobytes(), (num_cols, num_rows), "RGBA"), (left_index, 0))
 
     def _add_camera_info(
         self,

@@ -71,10 +71,7 @@ def _render_finished_picture(
     if display_fn is not None:
         picture = display_fn(picture)
     if show_camera_info:
-        picture = camera_info.add_camera_info(
-            picture,
-            orbital_camera=orbital_camera,
-        )
+        picture = camera_info.add_camera_info(picture, orbital_camera=orbital_camera)
     return picture
 
 
@@ -164,10 +161,7 @@ def show_scene(
             show_performance=show_performance,
         )
     elif resolved_view is Views.ORBIT:
-        orbit_cameras = move_camera.create_orbit_cameras(
-            orbital_camera,
-            num_frames=num_orbit_frames,
-        )
+        orbit_cameras = move_camera.create_orbit_cameras(orbital_camera, num_frames=num_orbit_frames)
         render_pictures.save_animation(
             (
                 _render_finished_picture(

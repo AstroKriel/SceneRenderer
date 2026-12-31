@@ -73,10 +73,7 @@ class TestWireframe_Edges(unittest.TestCase):
     def test_every_edge_is_met(
         self,
     ) -> None:
-        lower_corners, upper_corners = wireframe.compute_edge_bounds(
-            BOX,
-            line_width=LINE_WIDTH,
-        )
+        lower_corners, upper_corners = wireframe.compute_edge_bounds(BOX, line_width=LINE_WIDTH)
         centers = 0.5 * (lower_corners + upper_corners)
         self.assertEqual(len(numpy.unique(centers, axis=0)), 12)
         ## the lengths of the four edges along each axis, and one line width where they overlap
@@ -95,10 +92,7 @@ class TestWireframe_Edges(unittest.TestCase):
             keepdims=True,
         )
         ray_origin = numpy.array([0.4, -2.0, 0.3])
-        lower_corners, upper_corners = wireframe.compute_edge_bounds(
-            BOX,
-            line_width=LINE_WIDTH,
-        )
+        lower_corners, upper_corners = wireframe.compute_edge_bounds(BOX, line_width=LINE_WIDTH)
         expected_distances = numpy.full(ray_directions.shape[0], numpy.inf)
         for lower_corner, upper_corner in zip(lower_corners, upper_corners, strict=True):
             enter_distances, exit_distances = compute_intersections.compute_box_interval(
