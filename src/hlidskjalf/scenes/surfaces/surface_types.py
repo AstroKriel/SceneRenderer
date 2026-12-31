@@ -62,7 +62,9 @@ def _ensure_fn_is_compiled(
 ) -> None:
     surface_fn_is_compiled = numba_extending.is_jitted(surface_fn)
     if not surface_fn_is_compiled:
-        raise TypeError(f"`{param_name}` must be compiled; put `@numba.njit` on the line above its definition.")
+        raise TypeError(
+            f"`{param_name}` must be compiled; put `@numba.njit` on the line above its definition.",
+        )
 
 
 ##

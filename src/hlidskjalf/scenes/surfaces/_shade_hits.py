@@ -60,7 +60,15 @@ def _compute_tints(
     )
     mirror_color = vector_operators.blend_vectors((1.0, 1.0, 1.0), surface_color, material_params.metalness)
     if material_params.film_thickness > 0.0:
-        cos_view_angle = min(abs(vector_operators.compute_dot_product(ray_direction, normal)), 1.0)
+        cos_view_angle = min(
+            abs(
+                vector_operators.compute_dot_product(
+                    ray_direction,
+                    normal,
+                ),
+            ),
+            1.0,
+        )
         film_color = _compute_film_colors.compute_film_color(cos_view_angle, material_params.film_thickness)
         surface_color = vector_operators.multiply_vectors(surface_color, film_color)
         mirror_color = vector_operators.multiply_vectors(mirror_color, film_color)
@@ -128,7 +136,14 @@ def shade_hits(
         surface_color, mirror_color = _compute_tints(
             ray_direction,
             normal,
-            (color_strengths[point_index, 0], color_strengths[point_index, 1], color_strengths[point_index, 2]),
+            (
+                color_strengths[point_index, 0],
+                color_strengths[point_index, 1],
+                color_strengths[
+                    point_index,
+                    2,
+                ],
+            ),
             material_params,
         )
         point_color = _shade_surface.shade_point(
@@ -170,9 +185,10 @@ def shade_hits(
             for axis_index in range(3):
                 ray_origins[ray_index, axis_index] = reflected_origin[axis_index]
                 ray_directions[ray_index, axis_index] = reflected_direction[axis_index]
-                ray_weights[ray_index, axis_index] *= (
-                    fog_transmittance * reflected_fraction * mirror_color[axis_index]
-                )
+                ray_weights[
+                    ray_index,
+                    axis_index,
+                ] *= (fog_transmittance * reflected_fraction * mirror_color[axis_index])
 
 
 ## } MODULE

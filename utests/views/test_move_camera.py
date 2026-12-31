@@ -71,7 +71,9 @@ class TestMoveCamera(unittest.TestCase):
             drag_down=0.1,
         )
         right, forward, up = create_camera_rays.compute_camera_axes(panned_orbital_camera)
-        offset = numpy.array(ORBITAL_CAMERA.target) - create_camera_rays.compute_camera_position(panned_orbital_camera)
+        offset = numpy.array(
+            ORBITAL_CAMERA.target,
+        ) - create_camera_rays.compute_camera_position(panned_orbital_camera)
         view_height = 2.0 * float(offset @ forward) * math.tan(0.5 * orbital_camera.field_of_view)
         ## the old target started in the middle, so where it is now is how far it moved
         self.assertAlmostEqual(float(offset @ right) / view_height, 0.2)

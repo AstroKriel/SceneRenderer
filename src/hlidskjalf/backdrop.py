@@ -224,7 +224,8 @@ def compute_backdrop_color(
         brightness += backdrop_params.wave_amplitude * numpy.cos(
             backdrop_params.wave_vectors[wave_index, 0] * direction[0] +
             backdrop_params.wave_vectors[wave_index, 1] * direction[1] +
-            backdrop_params.wave_vectors[wave_index, 2] * direction[2] + backdrop_params.wave_phases[wave_index],
+            backdrop_params.wave_vectors[wave_index, 2] * direction[2] +
+            backdrop_params.wave_phases[wave_index],
         )
     brightness = max(brightness, 0.0)
     colors = backdrop_params.colors

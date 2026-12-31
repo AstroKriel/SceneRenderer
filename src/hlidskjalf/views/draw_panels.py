@@ -56,7 +56,12 @@ def draw_text_panel(
         size=font_size,
     )
     margin = 0.6 * font_size
-    _, _, text_right, text_bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).multiline_textbbox(
+    _, _, text_right, text_bottom = ImageDraw.Draw(
+        Image.new(
+            "RGBA",
+            (1, 1),
+        ),
+    ).multiline_textbbox(
         (margin, margin),
         text,
         font=font,

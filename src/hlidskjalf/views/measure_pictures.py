@@ -71,7 +71,9 @@ class PictureTimes:
         num_recent_pictures = len(self._recent_pictures)
         if num_recent_pictures == 0:
             return None
-        total_seconds = sum(_picture.stop_seconds - _picture.start_seconds for _picture in self._recent_pictures)
+        total_seconds = sum(
+            _picture.stop_seconds - _picture.start_seconds for _picture in self._recent_pictures
+        )
         return total_seconds / num_recent_pictures
 
     @property

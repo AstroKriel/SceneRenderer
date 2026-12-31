@@ -57,7 +57,12 @@ def compute_light_direction(
 ) -> tuple[Vector, float]:
     """Compute the direction from a point to the light source, and the distance."""
     light_offset = vector_operators.add_scaled_vector(light_position, point, -1.0)
-    light_distance = numpy.sqrt(vector_operators.compute_dot_product(light_offset, light_offset))
+    light_distance = numpy.sqrt(
+        vector_operators.compute_dot_product(
+            light_offset,
+            light_offset,
+        ),
+    )
     light_direction = vector_operators.add_scaled_vector((0.0, 0.0, 0.0), light_offset, 1.0 / light_distance)
     return light_direction, light_distance
 

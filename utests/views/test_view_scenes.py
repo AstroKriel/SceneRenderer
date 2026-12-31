@@ -125,7 +125,12 @@ class TestSceneViewer(unittest.TestCase):
             window = pygame.Surface((400, 300))
             scene_viewer._add_camera_info(window)
             windows.append(pygame.surfarray.array3d(window))
-            scene_viewer.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
+            scene_viewer.handle_event(
+                pygame.event.Event(
+                    pygame.MOUSEWHEEL,
+                    y=1,
+                ),
+            )
         ## pygame puts the horizontal axis first
         self.assertTrue(numpy.all(windows[0][0, 0] > 0))
         self.assertTrue(numpy.all(windows[0][-1] == 0))
