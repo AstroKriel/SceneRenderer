@@ -83,10 +83,7 @@ class TestBackdropNoise(unittest.TestCase):
         *,
         backdrop_noise: BackdropNoise,
     ) -> FloatArray:
-        white_backdrop = create_solid_backdrop(
-            (1.0, 1.0, 1.0),
-            backdrop_noise=backdrop_noise,
-        )
+        white_backdrop = create_solid_backdrop((1.0, 1.0, 1.0), backdrop_noise=backdrop_noise)
         return white_backdrop.compute_colors(directions)[:, 0]
 
     def test_seed_sets_the_pattern(

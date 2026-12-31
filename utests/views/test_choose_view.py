@@ -120,10 +120,8 @@ class TestShowScene(unittest.TestCase):
             with Image.open(Path(output_dir) / "scene_orbit.gif") as animation:
                 self.assertEqual(getattr(animation, "n_frames"), 4)
         azimuths = [
-            _orbital_camera.azimuth for _orbital_camera in move_camera.create_orbit_cameras(
-                ORBITAL_CAMERA,
-                num_frames=4,
-            )
+            _orbital_camera.azimuth
+            for _orbital_camera in move_camera.create_orbit_cameras(ORBITAL_CAMERA, num_frames=4)
         ]
         numpy.testing.assert_allclose(azimuths, 0.5 + 0.5 * math.pi * numpy.arange(4))
 

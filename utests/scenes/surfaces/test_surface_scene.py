@@ -687,11 +687,7 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
             ray_origin=numpy.array([CENTER[0], CENTER[1] - 5.0, CENTER[2]]),
             ray_directions=numpy.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0]]),
         )
-        numpy.testing.assert_allclose(
-            traced_rays.hit_distances,
-            (5.0 - RADIUS, numpy.inf),
-            atol=1e-5,
-        )
+        numpy.testing.assert_allclose(traced_rays.hit_distances, (5.0 - RADIUS, numpy.inf), atol=1e-5)
 
     def test_light_transmittance_dims_light_sources_only(
         self,
@@ -723,11 +719,7 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
                 ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
             )[0] for _position_x in (0.0, 3.0)
         ]
-        numpy.testing.assert_allclose(
-            colors,
-            [[0.5] * 3, [0.9] * 3],
-            atol=1e-4,
-        )
+        numpy.testing.assert_allclose(colors, [[0.5] * 3, [0.9] * 3], atol=1e-4)
 
     def test_occlusion_distance_sets_what_blocks_ambient_light(
         self,

@@ -136,10 +136,7 @@ def compute_wireframe_distances(
     line_width: float,
 ) -> FloatArray:
     """Compute the distance at which each ray first meets an edge of the box; infinite for a ray that meets none."""
-    lower_corners, upper_corners = compute_edge_bounds(
-        box,
-        line_width=line_width,
-    )
+    lower_corners, upper_corners = compute_edge_bounds(box, line_width=line_width)
     return _find_first_hits(
         ray_origin=ray_origin,
         ray_directions=ray_directions,

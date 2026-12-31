@@ -69,12 +69,7 @@ def march_rays(
                 0.5,
             )
             table_position = (value - table_bounds[0]) * table_scale
-            table_index = int(
-                min(
-                    max(table_position + 0.5, 0.0),
-                    max_table_index,
-                ),
-            )
+            table_index = int(min(max(table_position + 0.5, 0.0), max_table_index))
             step_opacity = 1.0 - numpy.exp(-extinction_table[table_index] * step_size)
             for channel_index in range(3):
                 ray_colors[ray_index, channel_index] += (
