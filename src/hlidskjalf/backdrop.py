@@ -6,6 +6,7 @@
 
 ## stdlib
 import math
+
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Any, NamedTuple
@@ -13,6 +14,7 @@ from typing import Any, NamedTuple
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal (remote)

@@ -11,10 +11,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
 from pathlib import Path
 
 ## third-party
 import numpy
+
 from matplotlib import image as mpl_image
 from PIL import Image
 

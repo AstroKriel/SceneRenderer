@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 ## third-party
 import numpy
+
 from numpy.typing import NDArray
 
 ## local

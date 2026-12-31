@@ -7,11 +7,13 @@
 ## stdlib
 import os
 import time
+
 from collections.abc import Callable
 from typing import TypeAlias
 
 ## third-party
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal (remote)

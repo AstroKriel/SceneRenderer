@@ -11,6 +11,7 @@ from typing import Any, TypeAlias
 
 ## third-party
 import numba
+
 from numba import extending as numba_extending
 
 ## local
