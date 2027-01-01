@@ -234,7 +234,7 @@ class TestSceneViewer(unittest.TestCase):
         windows: list[NDArray[Any]] = []
         for _ in range(2):
             window = pygame.Surface((400, 300))
-            scene_viewer._add_panels(window)
+            scene_viewer._add_text_boxes(window)
             windows.append(pygame.surfarray.array3d(window))
             scene_viewer.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
         ## pygame puts the horizontal axis first
@@ -248,7 +248,7 @@ class TestSceneViewer(unittest.TestCase):
         scene_viewer = make_scene_viewer()
         scene_viewer.show_performance = True
         window = pygame.Surface((400, 300))
-        scene_viewer._add_panels(window)
+        scene_viewer._add_text_boxes(window)
         self.assertTrue(numpy.all(pygame.surfarray.array3d(window) == 0))
         scene_viewer.picture_times.add_picture(
             num_pixels_x=64,
@@ -260,7 +260,7 @@ class TestSceneViewer(unittest.TestCase):
         for show_camera_info in (False, True):
             scene_viewer.show_camera_info = show_camera_info
             window.fill((0, 0, 0))
-            scene_viewer._add_panels(window)
+            scene_viewer._add_text_boxes(window)
             ## pygame puts the horizontal axis first
             pixel_values = pygame.surfarray.array3d(window)
             self.assertTrue(numpy.all(pixel_values[0, 0] > 0))

@@ -23,6 +23,7 @@ from hlidskjalf.views import (
     move_camera,
     render_pictures,
 )
+from hlidskjalf.views.draw_text_boxes import DEFAULT_TEXT_BOX_STYLE, TextBoxStyle
 from hlidskjalf.views.place_window import DEFAULT_WINDOW_PLACEMENT, WindowPlacement
 
 ##
@@ -79,6 +80,7 @@ def _render_finished_picture(
     num_passes: int,
     display_fn: DisplayFn | None,
     show_camera_info: bool,
+    text_box_style: TextBoxStyle,
 ) -> FloatArray:
     picture = render_pictures.render_picture(
         scene,
@@ -88,7 +90,11 @@ def _render_finished_picture(
     if display_fn is not None:
         picture = display_fn(picture)
     if show_camera_info:
-        picture = camera_info.add_camera_info(picture, orbital_camera=orbital_camera)
+        picture = camera_info.add_camera_info(
+            picture,
+            orbital_camera=orbital_camera,
+            text_box_style=text_box_style,
+        )
     return picture
 
 
@@ -100,6 +106,7 @@ def _explore_scene(
     num_passes: int,
     display_fn: DisplayFn | None,
     show_camera_info: bool,
+    text_box_style: TextBoxStyle,
     show_performance: bool,
     window_placement: WindowPlacement,
 ) -> OrbitalCamera:
@@ -111,6 +118,7 @@ def _explore_scene(
         num_passes=num_passes,
         display_fn=display_fn,
         show_camera_info=show_camera_info,
+        text_box_style=text_box_style,
         show_performance=show_performance,
         window_placement=window_placement,
         title=title,
@@ -130,6 +138,7 @@ def show_scene(
     display_fn: DisplayFn | None = None,
     show_camera_info: bool = False,
     show_performance: bool = False,
+    text_box_style: TextBoxStyle = DEFAULT_TEXT_BOX_STYLE,
     window_placement: WindowPlacement = DEFAULT_WINDOW_PLACEMENT,
     num_orbit_frames: int = 36,
     orbit_seconds: float = 4.8,
@@ -149,10 +158,13 @@ def show_scene(
         Also the title of the window.
 
     - `show_camera_info`:
-        Write the view in the top left corner; in the window, it follows the mouse.
+        Write the view in a corner; in the window, it follows the mouse.
 
     - `show_performance`:
-        Write how quickly pictures are drawn in the top left corner of the window, above the view; the other views ignore it.
+        Write how quickly pictures are drawn in a corner of the window, next to the view; the other views ignore it.
+
+    - `text_box_style`:
+        Which corner the text is in, its size, and its colours.
 
     - `window_placement`:
         How large the window is when it opens, and where; the other views ignore it.
@@ -169,6 +181,7 @@ def show_scene(
                 num_passes=num_passes,
                 display_fn=display_fn,
                 show_camera_info=show_camera_info,
+                text_box_style=text_box_style,
             ),
             file_path=create_view_path(
                 view=resolved_view,
@@ -185,6 +198,7 @@ def show_scene(
             num_passes=num_passes,
             display_fn=display_fn,
             show_camera_info=show_camera_info,
+            text_box_style=text_box_style,
             show_performance=show_performance,
             window_placement=window_placement,
         )
@@ -198,6 +212,7 @@ def show_scene(
                     num_passes=num_passes,
                     display_fn=display_fn,
                     show_camera_info=show_camera_info,
+                    text_box_style=text_box_style,
                 ) for _orbital_camera in orbit_cameras
             ),
             file_path=create_view_path(

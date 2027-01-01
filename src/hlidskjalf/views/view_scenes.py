@@ -29,10 +29,11 @@ from hlidskjalf.scene_types import (
 )
 from hlidskjalf.views import (
     camera_info,
-    draw_panels,
+    draw_text_boxes,
     move_camera,
     place_window,
 )
+from hlidskjalf.views.draw_text_boxes import DEFAULT_TEXT_BOX_STYLE, TextBoxStyle
 from hlidskjalf.views.measure_pictures import PictureTimes
 from hlidskjalf.views.place_window import DEFAULT_WINDOW_PLACEMENT, WindowPlacement
 from hlidskjalf.views.save_performance import PerformanceFile, PerformanceValue
@@ -94,7 +95,7 @@ class SceneViewer:
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until every pixel of the camera has its own ray. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
-    With `show_performance`, the speed of the most recent pictures is written in the top left corner; a subclass can add its own lines in `describe_performance`. With `show_camera_info`, the view is written there too, below the speed, and follows the mouse.
+    With `show_performance`, the speed of the most recent pictures is written in a corner; a subclass can add its own lines in `describe_performance`. With `show_camera_info`, the view is written next to it, and follows the mouse. `text_box_style` sets the corner, the size of the text, and the colours of both.
 
     With `performance_file_path`, the speed is also saved to that `.csv` file, about once per second while pictures are drawn; a subclass can add its own columns in `measure_performance`.
 
@@ -112,6 +113,7 @@ class SceneViewer:
         show_camera_info: bool = False,
         show_performance: bool = False,
         performance_file_path: Path | None = None,
+        text_box_style: TextBoxStyle = DEFAULT_TEXT_BOX_STYLE,
         window_placement: WindowPlacement = DEFAULT_WINDOW_PLACEMENT,
         title: str = "hlidskjalf",
     ) -> None:
@@ -135,6 +137,7 @@ class SceneViewer:
         if performance_file_path is not None:
             self.performance_file = PerformanceFile(performance_file_path)
         self.picture_times: PictureTimes = PictureTimes()
+        self.text_box_style: TextBoxStyle = text_box_style
         self.window_placement: WindowPlacement = window_placement
         self.title: str = title
         self.is_open: bool = True
@@ -399,32 +402,39 @@ class SceneViewer:
         """Give one row of the performance file, by column name; the names must always be the same."""
         return self.picture_times.measure()
 
-    def _add_panels(
+    def _add_text_boxes(
         self,
         window: pygame.Surface,
     ) -> None:
-        """Write what was asked for in the top left corner, one panel below the other."""
-        panel_values: list[dict[str, str]] = []
+        """Write what was asked for in one corner, with the performance at the edge and the view next to it."""
+        values_by_box: list[dict[str, str]] = []
         if self.show_performance:
-            panel_values.append(self.describe_performance())
+            values_by_box.append(self.describe_performance())
         if self.show_camera_info:
-            panel_values.append(camera_info.format_camera(self.orbital_camera))
-        top_index = 0
-        for values in panel_values:
+            values_by_box.append(camera_info.format_camera(self.orbital_camera))
+        num_rows_taken = 0
+        for values in values_by_box:
             num_values = len(values)
             if num_values == 0:
                 continue
-            panel = draw_panels.draw_text_panel(
+            text_box = draw_text_boxes.draw_text_box(
                 values,
                 num_pixels_x=window.get_width(),
                 num_pixels_z=window.get_height(),
+                text_box_style=self.text_box_style,
             )
-            num_rows, num_cols, _ = panel.shape
+            num_rows, num_cols, _ = text_box.shape
             window.blit(
-                pygame.image.frombuffer(panel.tobytes(), (num_cols, num_rows), "RGBA"),
-                (0, top_index),
+                pygame.image.frombuffer(text_box.tobytes(), (num_cols, num_rows), "RGBA"),
+                draw_text_boxes.compute_box_position(
+                    text_box,
+                    num_pixels_x=window.get_width(),
+                    num_pixels_z=window.get_height(),
+                    corner=self.text_box_style.corner,
+                    num_rows_taken=num_rows_taken,
+                ),
             )
-            top_index += num_rows
+            num_rows_taken += num_rows
 
     def _show_picture(
         self,
@@ -439,7 +449,7 @@ class SceneViewer:
         surface = pygame.surfarray.make_surface(pixel_values.swapaxes(0, 1))
         pygame.transform.smoothscale(surface, window.get_size(), window)
         ## added after scaling, so that the text stays sharp while the picture is coarse
-        self._add_panels(window)
+        self._add_text_boxes(window)
         pygame.display.flip()
 
     def run(
