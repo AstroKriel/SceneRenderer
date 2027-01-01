@@ -157,6 +157,12 @@ def show_scene(
     - `scene_name`:
         Also the title of the window.
 
+    - `num_passes`:
+        How many pictures to average, which smooths edges and noise.
+
+    - `display_fn`:
+        Maps colours to between 0 and 1, for a scene that can be brighter than 1; see `DisplayFn`.
+
     - `show_camera_info`:
         Write the view in a corner; in the window, it follows the mouse.
 

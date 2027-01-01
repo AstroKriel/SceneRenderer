@@ -114,6 +114,9 @@ class Backdrop:
 
     - `falloff`:
         How quickly the colour of the horizon gives way to that of the zenith; larger keeps it closer to the horizon.
+
+    - `backdrop_noise`:
+        `None` leaves it out. A gradient looks the same all the way around, so rotating sideways only shows in the backdrop if it has noise.
     """
 
     zenith_color: Vector
