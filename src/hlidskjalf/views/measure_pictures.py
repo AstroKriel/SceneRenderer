@@ -91,10 +91,10 @@ class PictureTimes:
         """Write the measurements as text, by name; empty before the first picture."""
         values: dict[str, str] = {}
         if self.drawing_seconds is not None:
-            values["picture size"] = f"{self.num_pixels_x} x {self.num_pixels_z} pixels"
-            values["drawing time"] = f"{1000.0 * self.drawing_seconds:.0f} ms per picture"
+            values["frame size"] = f"{self.num_pixels_x} x {self.num_pixels_z} pixels"
+            values["rendering cost"] = f"{1000.0 * self.drawing_seconds:.0f} ms per frame"
         if self.pictures_per_second is not None:
-            values["picture rate"] = f"{self.pictures_per_second:.1f} per second"
+            values["frame rate"] = f"{self.pictures_per_second:.1f} per second"
         return values
 
 

@@ -29,7 +29,11 @@ from hlidskjalf.scene_types import (
 )
 from hlidskjalf.scenes.volumes import volume_scene
 from hlidskjalf.scenes.volumes.wireframe import Wireframe
-from hlidskjalf.views import camera_info, choose_view
+from hlidskjalf.views import (
+    camera_info,
+    choose_view,
+    window_controls,
+)
 from hlidskjalf.views.choose_view import Views
 
 ##
@@ -117,7 +121,12 @@ def make_turbulent_scene() -> volume_scene.VolumeScene:
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    manage_log.log_task(f"showing a cube of synthetic turbulence; view: {VIEW.value}")
+    if VIEW is Views.INTERACTIVE:
+        manage_log.log_task("opening window: turbulent cube")
+        manage_log.log_note("controls", items=window_controls.describe_controls())
+        manage_log.log_note("window is black while the rendering code compiles")
+    else:
+        manage_log.log_task(f"rendering {VIEW.value}: turbulent cube")
     last_orbital_camera = choose_view.show_scene(
         make_turbulent_scene(),
         orbital_camera=ORBITAL_CAMERA,
@@ -128,12 +137,21 @@ def main() -> None:
         show_camera_info=SHOW_CAMERA_INFO,
     )
     if VIEW is Views.INTERACTIVE:
-        manage_log.log_note("to save this view, paste these lines into `ORBITAL_CAMERA`, and change `VIEW`:")
+        manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
+        manage_log.log_note("to save this view, change `VIEW` and paste these lines into `ORBITAL_CAMERA`")
         manage_log.log_return(camera_info.format_camera_lines(last_orbital_camera))
     else:
         manage_log.log_outcome(
-            f"saved the {VIEW.value} in {OUTPUT_DIR}",
+            f"rendered {VIEW.value}: turbulent cube",
             status=manage_log.OutcomeStatus.SUCCESS,
+            items={
+                "file":
+                choose_view.create_view_path(
+                    view=VIEW,
+                    output_dir=OUTPUT_DIR,
+                    scene_name="turbulent_cube",
+                ),
+            },
         )
 
 

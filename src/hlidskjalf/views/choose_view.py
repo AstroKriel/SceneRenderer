@@ -50,6 +50,22 @@ def resolve_view(
     )
 
 
+def create_view_path(
+    *,
+    view: str | Views,
+    output_dir: Path,
+    scene_name: str,
+) -> Path:
+    """Name the file that `show_scene` saves a snapshot or an orbit in; the window saves nothing."""
+    resolved_view = resolve_view(view)
+    if resolved_view is Views.SNAPSHOT:
+        return output_dir / f"{scene_name}.png"
+    elif resolved_view is Views.ORBIT:
+        return output_dir / f"{scene_name}_orbit.gif"
+    else:
+        raise ValueError(f"nothing is saved for the `{resolved_view.value}` view.")
+
+
 ##
 ## === VIEWS
 ##
@@ -123,7 +139,7 @@ def show_scene(
         A `Views` member or its value; see `Views` for the options.
 
     - `output_dir`:
-        Where a snapshot is saved as `<scene_name>.png`, and an orbit as `<scene_name>_orbit.gif`; the window saves nothing.
+        Where a snapshot or an orbit is saved; see `create_view_path` for the name of the file.
 
     - `scene_name`:
         Also the title of the window.
@@ -147,7 +163,11 @@ def show_scene(
                 display_fn=display_fn,
                 show_camera_info=show_camera_info,
             ),
-            file_path=output_dir / f"{scene_name}.png",
+            file_path=create_view_path(
+                view=resolved_view,
+                output_dir=output_dir,
+                scene_name=scene_name,
+            ),
         )
         return orbital_camera
     elif resolved_view is Views.INTERACTIVE:
@@ -172,7 +192,11 @@ def show_scene(
                     show_camera_info=show_camera_info,
                 ) for _orbital_camera in orbit_cameras
             ),
-            file_path=output_dir / f"{scene_name}_orbit.gif",
+            file_path=create_view_path(
+                view=resolved_view,
+                output_dir=output_dir,
+                scene_name=scene_name,
+            ),
             num_seconds=orbit_seconds,
         )
         return orbital_camera
