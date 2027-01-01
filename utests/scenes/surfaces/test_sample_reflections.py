@@ -54,6 +54,15 @@ def sample_directions(
 
 class TestRandomNumbers(unittest.TestCase):
 
+    def test_scene_without_reflections_needs_none(
+        self,
+    ) -> None:
+        random_numbers = _sample_reflections.draw_random_numbers(
+            ray_seeds=numpy.arange(3),
+            num_reflections=0,
+        )
+        self.assertEqual(random_numbers.shape, (3, 0, 2))
+
     def test_every_reflection_gets_its_own(
         self,
     ) -> None:

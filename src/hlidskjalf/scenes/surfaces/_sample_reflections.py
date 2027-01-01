@@ -30,6 +30,9 @@ def draw_random_numbers(
     """Draw the two numbers between 0 and 1 that each reflection of each ray needs; they depend only on the seed of the ray, and the shape is (num_rays, num_reflections, 2)."""
     num_rays = ray_seeds.shape[0]
     random_numbers = numpy.empty((num_rays, num_reflections, 2))
+    ## seeding takes long, and is wasted without reflections
+    if num_reflections == 0:
+        return random_numbers
     for ray_index in numba.prange(num_rays):
         numpy.random.seed(ray_seeds[ray_index])
         for reflection_index in range(num_reflections):
