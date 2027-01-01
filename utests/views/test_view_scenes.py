@@ -18,7 +18,6 @@ from numpy.typing import NDArray
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitalCamera
-from hlidskjalf.views import view_scenes
 from hlidskjalf.views.view_scenes import PIXEL_DIVISORS, SceneViewer
 
 ##
@@ -226,15 +225,6 @@ class TestSceneViewer(unittest.TestCase):
         picture = scene_viewer.compute_picture()
         assert picture is not None
         self.assertEqual(scene_viewer.add_picture(picture).shape, (32, 96, 3))
-
-    def test_window_fits_the_screen(
-        self,
-    ) -> None:
-        window_size = view_scenes.compute_window_size(
-            orbital_camera=make_scene_viewer().orbital_camera,
-            screen_size=(1000, 1000),
-        )
-        self.assertEqual(window_size, (500, 375))
 
     def test_camera_info_follows_the_view(
         self,

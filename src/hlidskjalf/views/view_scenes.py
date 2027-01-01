@@ -31,14 +31,14 @@ from hlidskjalf.views import (
     camera_info,
     draw_panels,
     move_camera,
+    place_window,
 )
 from hlidskjalf.views.measure_pictures import PictureTimes
+from hlidskjalf.views.place_window import DEFAULT_WINDOW_PLACEMENT, WindowPlacement
 from hlidskjalf.views.save_performance import PerformanceFile, PerformanceValue
 
 ## pygame prints a greeting when it is imported, unless this is set first
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
-## the window opens in the middle of the screen; a desktop that places windows itself may ignore this
-os.environ.setdefault("SDL_VIDEO_CENTERED", "1")
 
 try:
     import pygame
@@ -66,8 +66,6 @@ MAX_MOVING_SECONDS: float = 0.05
 MAX_BATCH_SECONDS: float = 0.03
 MIN_BATCH_RAYS: int = 1024
 IDLE_MILLISECONDS: int = 10
-## the window opens as large as fits in this part of the screen, however few pixels are drawn
-SCREEN_FRACTION: float = 0.5
 ## which way each arrow key moves the view: right and up
 DIRECTIONS_BY_KEY: dict[int, tuple[int, int]] = {
     pygame.K_LEFT: (-1, 0),
@@ -82,28 +80,6 @@ HEIGHTS_PER_SECOND: float = 0.6
 MAX_HELD_SECONDS: float = 0.25
 
 ##
-## === WINDOW SIZE
-##
-
-
-def compute_window_size(
-    *,
-    orbital_camera: OrbitalCamera,
-    screen_size: tuple[int, int],
-) -> tuple[int, int]:
-    """Compute the largest width and height that fit in `SCREEN_FRACTION` of the screen, in the shape of the camera's pictures."""
-    screen_width, screen_height = screen_size
-    scale = SCREEN_FRACTION * min(
-        screen_width / orbital_camera.num_pixels_x,
-        screen_height / orbital_camera.num_pixels_z,
-    )
-    return (
-        max(round(scale * orbital_camera.num_pixels_x), 1),
-        max(round(scale * orbital_camera.num_pixels_z), 1),
-    )
-
-
-##
 ## === SCENE VIEWER
 ##
 
@@ -114,7 +90,7 @@ class SceneViewer:
 
     Rotating turns the view around the vertical axis through the camera's target, which is always in the middle of the window; panning moves the target along.
 
-    The camera sets how many pixels are drawn, and the picture is stretched to fill the window. Resizing the window changes the shape of the picture, but not how many pixels it has, so a larger window is as quick to draw.
+    `window_placement` says how large the window is when it opens, and where; a desktop that places windows itself may ignore where. The camera sets how many pixels are drawn, and the picture is stretched to fill the window. Resizing the window changes the shape of the picture, but not how many pixels it has, so a larger window is as quick to draw.
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until every pixel of the camera has its own ray. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
@@ -136,6 +112,7 @@ class SceneViewer:
         show_camera_info: bool = False,
         show_performance: bool = False,
         performance_file_path: Path | None = None,
+        window_placement: WindowPlacement = DEFAULT_WINDOW_PLACEMENT,
         title: str = "hlidskjalf",
     ) -> None:
         validate_types.ensure_finite_int(
@@ -158,6 +135,7 @@ class SceneViewer:
         if performance_file_path is not None:
             self.performance_file = PerformanceFile(performance_file_path)
         self.picture_times: PictureTimes = PictureTimes()
+        self.window_placement: WindowPlacement = window_placement
         self.title: str = title
         self.is_open: bool = True
         self.seconds_per_ray: float = 1e-6
@@ -471,12 +449,21 @@ class SceneViewer:
         ## only the display is needed; `pygame.init` would also open the sound card
         pygame.display.init()
         try:
-            self.window_size = compute_window_size(
+            screen_size = pygame.display.get_desktop_sizes()[0]
+            self.window_size = place_window.compute_window_size(
+                self.window_placement,
                 orbital_camera=self.orbital_camera,
-                screen_size=pygame.display.get_desktop_sizes()[0],
+                screen_size=screen_size,
             )
             ## pygame keeps this surface as large as the window
             window = pygame.display.set_mode(self.window_size, pygame.RESIZABLE)
+            pygame.display.set_window_position(
+                place_window.compute_window_position(
+                    self.window_placement,
+                    window_size=self.window_size,
+                    screen_size=screen_size,
+                ),
+            )
             pygame.display.set_caption(self.title)
             ## the first call compiles the loops, so it would make the rays look slow
             self.scene.compute_ray_colors(
