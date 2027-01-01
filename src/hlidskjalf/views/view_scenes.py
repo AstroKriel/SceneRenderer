@@ -15,8 +15,6 @@ from typing import TypeAlias
 ## third-party
 import numpy
 
-from numpy.typing import NDArray
-
 ## personal (remote)
 from heimdall import validate_types
 
@@ -118,7 +116,7 @@ class SceneViewer:
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until every pixel of the camera has its own ray. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
-    With `show_camera_info`, the view is written in the top left corner, and follows the mouse. With `show_performance`, the speed of the most recent pictures is written in the top right corner; a subclass can add its own lines in `describe_performance`.
+    With `show_performance`, the speed of the most recent pictures is written in the top left corner; a subclass can add its own lines in `describe_performance`. With `show_camera_info`, the view is written there too, below the speed, and follows the mouse.
 
     For a scene that changes with time, `latest_scene_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
@@ -409,51 +407,32 @@ class SceneViewer:
         """Write what `show_performance` shows, by name; nothing is shown while it is empty."""
         return self.picture_times.describe()
 
-    def _add_panel(
-        self,
-        *,
-        window: pygame.Surface,
-        panel: NDArray[numpy.uint8],
-        is_on_right: bool,
-    ) -> None:
-        num_rows, num_cols, _ = panel.shape
-        if is_on_right:
-            left_index = window.get_width() - num_cols
-        else:
-            left_index = 0
-        window.blit(pygame.image.frombuffer(panel.tobytes(), (num_cols, num_rows), "RGBA"), (left_index, 0))
-
-    def _add_camera_info(
+    def _add_panels(
         self,
         window: pygame.Surface,
     ) -> None:
-        self._add_panel(
-            window=window,
-            panel=draw_panels.draw_text_panel(
-                camera_info.format_camera(self.orbital_camera),
-                num_pixels_x=window.get_width(),
-                num_pixels_z=window.get_height(),
-            ),
-            is_on_right=False,
-        )
-
-    def _add_performance(
-        self,
-        window: pygame.Surface,
-    ) -> None:
-        values = self.describe_performance()
-        num_values = len(values)
-        if num_values == 0:
-            return
-        self._add_panel(
-            window=window,
-            panel=draw_panels.draw_text_panel(
+        """Write what was asked for in the top left corner, one panel below the other."""
+        panel_values: list[dict[str, str]] = []
+        if self.show_performance:
+            panel_values.append(self.describe_performance())
+        if self.show_camera_info:
+            panel_values.append(camera_info.format_camera(self.orbital_camera))
+        top_index = 0
+        for values in panel_values:
+            num_values = len(values)
+            if num_values == 0:
+                continue
+            panel = draw_panels.draw_text_panel(
                 values,
                 num_pixels_x=window.get_width(),
                 num_pixels_z=window.get_height(),
-            ),
-            is_on_right=True,
-        )
+            )
+            num_rows, num_cols, _ = panel.shape
+            window.blit(
+                pygame.image.frombuffer(panel.tobytes(), (num_cols, num_rows), "RGBA"),
+                (0, top_index),
+            )
+            top_index += num_rows
 
     def _show_picture(
         self,
@@ -468,10 +447,7 @@ class SceneViewer:
         surface = pygame.surfarray.make_surface(pixel_values.swapaxes(0, 1))
         pygame.transform.smoothscale(surface, window.get_size(), window)
         ## added after scaling, so that the text stays sharp while the picture is coarse
-        if self.show_camera_info:
-            self._add_camera_info(window)
-        if self.show_performance:
-            self._add_performance(window)
+        self._add_panels(window)
         pygame.display.flip()
 
     def run(

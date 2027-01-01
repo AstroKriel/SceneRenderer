@@ -148,7 +148,7 @@ def show_scene(
         Write the view in the top left corner; in the window, it follows the mouse.
 
     - `show_performance`:
-        Write how quickly pictures are drawn in the top right corner of the window; the other views ignore it.
+        Write how quickly pictures are drawn in the top left corner of the window, above the view; the other views ignore it.
 
     - `num_orbit_frames`, `orbit_seconds`:
         Only used by an orbit, which starts at the azimuth of `orbital_camera`.
