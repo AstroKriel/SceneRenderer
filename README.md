@@ -42,7 +42,7 @@ In the window:
 | R | go back to the first view |
 | escape | stop |
 
-The window can be resized. The camera's `num_pixels_x` and `num_pixels_z` set how many pixels are drawn, and the picture is stretched to fill the window, so a larger window looks softer but is as quick to draw.
+The window opens in the middle of the screen, at up to half its width and height, and can be resized. The camera's `num_pixels_x` and `num_pixels_z` set how many pixels are drawn, and the picture is stretched to fill the window, so a larger window looks softer but is as quick to draw.
 
 The script then prints the view you stopped at. To save it, paste those lines into `ORBITAL_CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
 

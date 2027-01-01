@@ -234,7 +234,7 @@ class TestSceneViewer(unittest.TestCase):
             orbital_camera=make_scene_viewer().orbital_camera,
             screen_size=(1000, 1000),
         )
-        self.assertEqual(window_size, (800, 600))
+        self.assertEqual(window_size, (500, 375))
 
     def test_camera_info_follows_the_view(
         self,

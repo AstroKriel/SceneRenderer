@@ -37,6 +37,8 @@ from hlidskjalf.views.measure_pictures import PictureTimes
 
 ## pygame prints a greeting when it is imported, unless this is set first
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+## the window opens in the middle of the screen; a desktop that places windows itself may ignore this
+os.environ.setdefault("SDL_VIDEO_CENTERED", "1")
 
 try:
     import pygame
@@ -65,7 +67,7 @@ MAX_BATCH_SECONDS: float = 0.03
 MIN_BATCH_RAYS: int = 1024
 IDLE_MILLISECONDS: int = 10
 ## the window opens as large as fits in this part of the screen, however few pixels are drawn
-SCREEN_FRACTION: float = 0.8
+SCREEN_FRACTION: float = 0.5
 ## which way each arrow key moves the view: right and up
 DIRECTIONS_BY_KEY: dict[int, tuple[int, int]] = {
     pygame.K_LEFT: (-1, 0),
