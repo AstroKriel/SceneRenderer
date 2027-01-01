@@ -66,6 +66,18 @@ MIN_BATCH_RAYS: int = 1024
 IDLE_MILLISECONDS: int = 10
 ## the window opens as large as fits in this part of the screen, however few pixels are drawn
 SCREEN_FRACTION: float = 0.8
+## which way each arrow key moves the view: right and up
+DIRECTIONS_BY_KEY: dict[int, tuple[int, int]] = {
+    pygame.K_LEFT: (-1, 0),
+    pygame.K_RIGHT: (1, 0),
+    pygame.K_UP: (0, 1),
+    pygame.K_DOWN: (0, -1),
+}
+## in heights of the window: how far a tap on an arrow key moves the view, and how far each second of holding it does
+HEIGHTS_PER_TAP: float = 0.03
+HEIGHTS_PER_SECOND: float = 0.6
+## one slow picture should not make the view jump
+MAX_HELD_SECONDS: float = 0.25
 
 ##
 ## === WINDOW SIZE
@@ -96,7 +108,7 @@ def compute_window_size(
 
 class SceneViewer:
     """
-    A window that shows a scene: drag to rotate, drag with the right button to pan, scroll to zoom, and press escape or close the window to stop.
+    A window that shows a scene: drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, and press escape or close the window to stop.
 
     Rotating turns the view around the vertical axis through the camera's target, which is always in the middle of the window; panning moves the target along.
 
@@ -131,6 +143,7 @@ class SceneViewer:
         self.orbital_camera: OrbitalCamera = orbital_camera
         self.start_orbital_camera: OrbitalCamera = orbital_camera
         self.window_size: tuple[int, int] = (orbital_camera.num_pixels_x, orbital_camera.num_pixels_z)
+        self.held_arrow_keys: set[int] = set()
         self.num_passes: int = num_passes
         self.display_fn: DisplayFn | None = display_fn
         self.latest_scene_fn: LatestSceneFn | None = latest_scene_fn
@@ -221,6 +234,36 @@ class SceneViewer:
                 ),
             )
 
+    def _pan_by_keys(
+        self,
+        *,
+        arrow_keys: set[int],
+        num_heights: float,
+    ) -> None:
+        """Move the view in the direction of the arrow keys; opposite ones cancel out."""
+        num_right = sum(DIRECTIONS_BY_KEY[_arrow_key][0] for _arrow_key in arrow_keys)
+        num_up = sum(DIRECTIONS_BY_KEY[_arrow_key][1] for _arrow_key in arrow_keys)
+        if num_right == 0 and num_up == 0:
+            return
+        ## the view moves against the scene, which is what a drag moves
+        self._move_to(
+            move_camera.pan_camera(
+                self.orbital_camera,
+                drag_right=-num_right * num_heights,
+                drag_down=num_up * num_heights,
+            ),
+        )
+
+    def move_by_held_keys(
+        self,
+        elapsed_seconds: float,
+    ) -> None:
+        """Keep moving the view while arrow keys are held, equally fast however long each picture takes."""
+        self._pan_by_keys(
+            arrow_keys=self.held_arrow_keys,
+            num_heights=HEIGHTS_PER_SECOND * min(elapsed_seconds, MAX_HELD_SECONDS),
+        )
+
     def _resize_window(
         self,
         window_size: tuple[int, int],
@@ -234,6 +277,18 @@ class SceneViewer:
             ),
         )
 
+    def _reset_view(
+        self,
+    ) -> None:
+        """Go back to the first view, in the shape that the window has now."""
+        self._move_to(
+            dataclasses.replace(
+                self.start_orbital_camera,
+                num_pixels_x=self.orbital_camera.num_pixels_x,
+                num_pixels_z=self.orbital_camera.num_pixels_z,
+            ),
+        )
+
     def handle_event(
         self,
         event: pygame.event.Event,
@@ -243,6 +298,17 @@ class SceneViewer:
             self.is_open = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self.is_open = False
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+            self._reset_view()
+        elif event.type == pygame.KEYDOWN and event.key in DIRECTIONS_BY_KEY:
+            ## move at once, so that a tap shorter than a picture is not missed
+            self.held_arrow_keys.add(event.key)
+            self._pan_by_keys(
+                arrow_keys={event.key},
+                num_heights=HEIGHTS_PER_TAP,
+            )
+        elif event.type == pygame.KEYUP:
+            self.held_arrow_keys.discard(event.key)
         elif event.type == pygame.VIDEORESIZE:
             self._resize_window((max(event.w, 1), max(event.h, 1)))
         elif event.type == pygame.MOUSEMOTION:
@@ -401,9 +467,12 @@ class SceneViewer:
                 ray_origin=create_camera_rays.compute_camera_position(self.orbital_camera),
                 ray_directions=create_camera_rays.create_camera_rays(self.orbital_camera)[:1],
             )
+            start_seconds = time.perf_counter()
             while self.is_open:
                 self._handle_waiting_events()
-                start_seconds = time.perf_counter()
+                elapsed_seconds = time.perf_counter() - start_seconds
+                start_seconds += elapsed_seconds
+                self.move_by_held_keys(elapsed_seconds)
                 self.update_scene()
                 if self.is_finished:
                     pygame.time.wait(IDLE_MILLISECONDS)
