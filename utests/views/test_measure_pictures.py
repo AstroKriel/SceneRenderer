@@ -56,8 +56,8 @@ class TestPictureTimes(unittest.TestCase):
         self.assertEqual(
             picture_times.describe(),
             {
-                "picture size": "80 x 60 pixels",
-                "drawing time": "250 ms per picture",
+                "frame size": "80 x 60 pixels",
+                "rendering cost": "250 ms per frame",
             },
         )
 
