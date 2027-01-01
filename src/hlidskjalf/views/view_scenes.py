@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import dataclasses
 import os
 import time
 
@@ -63,6 +64,30 @@ MAX_MOVING_SECONDS: float = 0.05
 MAX_BATCH_SECONDS: float = 0.03
 MIN_BATCH_RAYS: int = 1024
 IDLE_MILLISECONDS: int = 10
+## the window opens as large as fits in this part of the screen, however few pixels are drawn
+SCREEN_FRACTION: float = 0.8
+
+##
+## === WINDOW SIZE
+##
+
+
+def compute_window_size(
+    *,
+    orbital_camera: OrbitalCamera,
+    screen_size: tuple[int, int],
+) -> tuple[int, int]:
+    """Compute the largest width and height that fit in `SCREEN_FRACTION` of the screen, in the shape of the camera's pictures."""
+    screen_width, screen_height = screen_size
+    scale = SCREEN_FRACTION * min(
+        screen_width / orbital_camera.num_pixels_x,
+        screen_height / orbital_camera.num_pixels_z,
+    )
+    return (
+        max(round(scale * orbital_camera.num_pixels_x), 1),
+        max(round(scale * orbital_camera.num_pixels_z), 1),
+    )
+
 
 ##
 ## === SCENE VIEWER
@@ -73,7 +98,11 @@ class SceneViewer:
     """
     A window that shows a scene: drag to rotate, drag with the right button to pan, scroll to zoom, and press escape or close the window to stop.
 
-    Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until there is one ray per pixel. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
+    Rotating turns the view around the vertical axis through the camera's target, which is always in the middle of the window; panning moves the target along.
+
+    The camera sets how many pixels are drawn, and the picture is stretched to fill the window. Resizing the window changes the shape of the picture, but not how many pixels it has, so a larger window is as quick to draw.
+
+    Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until every pixel of the camera has its own ray. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
     With `show_camera_info`, the view is written in the top left corner, and follows the mouse. With `show_performance`, the speed of the most recent pictures is written in the top right corner; a subclass can add its own lines in `describe_performance`.
 
@@ -100,6 +129,8 @@ class SceneViewer:
         )
         self.scene: Scene = scene
         self.orbital_camera: OrbitalCamera = orbital_camera
+        self.start_orbital_camera: OrbitalCamera = orbital_camera
+        self.window_size: tuple[int, int] = (orbital_camera.num_pixels_x, orbital_camera.num_pixels_z)
         self.num_passes: int = num_passes
         self.display_fn: DisplayFn | None = display_fn
         self.latest_scene_fn: LatestSceneFn | None = latest_scene_fn
@@ -142,6 +173,9 @@ class SceneViewer:
         self.orbital_camera = orbital_camera
         self.level_index = self._choose_moving_level()
         self.must_finish_picture = True
+        picture_shape = (orbital_camera.num_pixels_z, orbital_camera.num_pixels_x, 3)
+        if self.summed_picture.shape != picture_shape:
+            self.summed_picture = numpy.zeros(picture_shape)
         self._restart_average()
 
     def _restart_average(
@@ -167,8 +201,9 @@ class SceneViewer:
     ) -> None:
         """Rotate or pan the camera while a button is held; otherwise, moving the mouse does nothing."""
         left_button_is_held, _, right_button_is_held = event.buttons
-        drag_right = event.rel[0] / self.orbital_camera.num_pixels_z
-        drag_down = event.rel[1] / self.orbital_camera.num_pixels_z
+        _, window_height = self.window_size
+        drag_right = event.rel[0] / window_height
+        drag_down = event.rel[1] / window_height
         if left_button_is_held:
             self._move_to(
                 move_camera.rotate_camera(
@@ -186,15 +221,30 @@ class SceneViewer:
                 ),
             )
 
+    def _resize_window(
+        self,
+        window_size: tuple[int, int],
+    ) -> None:
+        self.window_size = window_size
+        self._move_to(
+            move_camera.reshape_camera(
+                self.orbital_camera,
+                window_size=window_size,
+                num_pixels=self.start_orbital_camera.num_pixels_x * self.start_orbital_camera.num_pixels_z,
+            ),
+        )
+
     def handle_event(
         self,
         event: pygame.event.Event,
     ) -> None:
-        """Update the camera, or close the window, in response to one mouse or keyboard event."""
+        """Update the camera, or close the window, in response to one event of the mouse, the keyboard, or the window."""
         if event.type == pygame.QUIT:
             self.is_open = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self.is_open = False
+        elif event.type == pygame.VIDEORESIZE:
+            self._resize_window((max(event.w, 1), max(event.h, 1)))
         elif event.type == pygame.MOUSEMOTION:
             self._handle_mouse_motion(event)
         elif event.type == pygame.MOUSEWHEEL:
@@ -287,7 +337,11 @@ class SceneViewer:
     ) -> None:
         self._add_panel(
             window=window,
-            panel=camera_info.draw_camera_panel(self.orbital_camera),
+            panel=draw_panels.draw_text_panel(
+                camera_info.format_camera(self.orbital_camera),
+                num_pixels_x=window.get_width(),
+                num_pixels_z=window.get_height(),
+            ),
             is_on_right=False,
         )
 
@@ -303,8 +357,8 @@ class SceneViewer:
             window=window,
             panel=draw_panels.draw_text_panel(
                 values,
-                num_pixels_x=self.orbital_camera.num_pixels_x,
-                num_pixels_z=self.orbital_camera.num_pixels_z,
+                num_pixels_x=window.get_width(),
+                num_pixels_z=window.get_height(),
             ),
             is_on_right=True,
         )
@@ -335,9 +389,12 @@ class SceneViewer:
         ## only the display is needed; `pygame.init` would also open the sound card
         pygame.display.init()
         try:
-            window = pygame.display.set_mode(
-                (self.orbital_camera.num_pixels_x, self.orbital_camera.num_pixels_z),
+            self.window_size = compute_window_size(
+                orbital_camera=self.orbital_camera,
+                screen_size=pygame.display.get_desktop_sizes()[0],
             )
+            ## pygame keeps this surface as large as the window
+            window = pygame.display.set_mode(self.window_size, pygame.RESIZABLE)
             pygame.display.set_caption(self.title)
             ## the first call compiles the loops, so it would make the rays look slow
             self.scene.compute_ray_colors(

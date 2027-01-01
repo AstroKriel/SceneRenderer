@@ -81,6 +81,26 @@ def zoom_camera(
     return dataclasses.replace(orbital_camera, distance=orbital_camera.distance * ZOOM_PER_NOTCH**num_notches)
 
 
+def reshape_camera(
+    orbital_camera: OrbitalCamera,
+    *,
+    window_size: tuple[int, int],
+    num_pixels: int,
+) -> OrbitalCamera:
+    """
+    Give the picture the shape of a window, `window_size` being its width and height, with about `num_pixels` pixels in total.
+
+    The height of the view stays the same, so a wider window shows more of the scene at the sides.
+    """
+    window_width, window_height = window_size
+    num_pixels_z = max(round(math.sqrt(num_pixels * window_height / window_width)), 1)
+    return dataclasses.replace(
+        orbital_camera,
+        num_pixels_x=max(round(num_pixels_z * window_width / window_height), 1),
+        num_pixels_z=num_pixels_z,
+    )
+
+
 def create_orbit_cameras(
     orbital_camera: OrbitalCamera,
     *,
