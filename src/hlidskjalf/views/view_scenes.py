@@ -153,6 +153,7 @@ class SceneViewer:
         self.title: str = title
         self.is_open: bool = True
         self.seconds_per_ray: float = 1e-6
+        self._prepared_scene: Scene | None = None
         self.level_index: int = 0
         self.must_finish_picture: bool = True
         self.num_averaged: int = 0
@@ -322,6 +323,25 @@ class SceneViewer:
         for event in pygame.event.get():
             self.handle_event(event)
 
+    def _prepare_scene(
+        self,
+        *,
+        ray_origin: FloatArray,
+        ray_directions: FloatArray,
+    ) -> None:
+        """
+        Follow one ray through a scene that has not been drawn before, so that `seconds_per_ray` only measures rays.
+
+        A scene may work something out once, such as how much light reaches each cell, and then the first ray waits for it. Spread over the few rays of a coarse picture, that would make every ray look slow, and the next picture would be coarse for no reason.
+        """
+        if self.scene is self._prepared_scene:
+            return
+        self.scene.compute_ray_colors(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions[:1],
+        )
+        self._prepared_scene = self.scene
+
     def compute_picture(
         self,
     ) -> FloatArray | None:
@@ -339,6 +359,10 @@ class SceneViewer:
         ray_directions = create_camera_rays.create_camera_rays(
             orbital_camera,
             pixel_shift=create_camera_rays.compute_pixel_shift(self.num_averaged),
+        )
+        self._prepare_scene(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions,
         )
         num_rays = ray_directions.shape[0]
         ray_colors = numpy.zeros((num_rays, 3))
