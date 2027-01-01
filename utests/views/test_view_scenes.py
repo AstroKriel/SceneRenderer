@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import time
 import unittest
 
 from typing import Any
@@ -21,6 +22,12 @@ from hlidskjalf.views import view_scenes
 from hlidskjalf.views.view_scenes import PIXEL_DIVISORS, SceneViewer
 
 ##
+## === GLOBAL PARAMS
+##
+
+START_SECONDS: float = 0.5
+
+##
 ## === HELPERS
 ##
 
@@ -35,6 +42,29 @@ class GrayScene:
         ray_directions: FloatArray,
     ) -> FloatArray:
         return 0.5 * numpy.ones_like(ray_directions)
+
+
+class SlowToStartScene(GrayScene):
+    """A scene that works something out before its first ray."""
+
+    def __init__(
+        self,
+    ) -> None:
+        self.is_ready: bool = False
+
+    def compute_ray_colors(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12
+        self,
+        *,
+        ray_origin: FloatArray,
+        ray_directions: FloatArray,
+    ) -> FloatArray:
+        if not self.is_ready:
+            time.sleep(START_SECONDS)
+            self.is_ready = True
+        return super().compute_ray_colors(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions,
+        )
 
 
 def make_scene_viewer() -> SceneViewer:
@@ -251,6 +281,18 @@ class TestSceneViewer(unittest.TestCase):
         scene_viewer.seconds_per_ray = 1.0
         scene_viewer.handle_event(scroll_event)
         self.assertEqual(scene_viewer.level_index, 0)
+
+    def test_slow_start_does_not_make_rays_look_slow(
+        self,
+    ) -> None:
+        scene_viewer = make_scene_viewer()
+        for _ in range(2):
+            scene_viewer.scene = SlowToStartScene()
+            scene_viewer.must_finish_picture = True
+            picture = scene_viewer.compute_picture()
+            assert picture is not None
+            num_rays = picture.shape[0] * picture.shape[1]
+            self.assertLess(scene_viewer.seconds_per_ray * num_rays, 0.5 * START_SECONDS)
 
     def test_first_picture_covers_every_pixel(
         self,
