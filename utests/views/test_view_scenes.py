@@ -17,6 +17,7 @@ from numpy.typing import NDArray
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitalCamera
+from hlidskjalf.views import view_scenes
 from hlidskjalf.views.view_scenes import PIXEL_DIVISORS, SceneViewer
 
 ##
@@ -106,6 +107,104 @@ class TestSceneViewer(unittest.TestCase):
         scene_viewer = make_scene_viewer()
         scene_viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
         self.assertFalse(scene_viewer.is_open)
+
+    def test_drag_counts_the_pixels_of_the_window(
+        self,
+    ) -> None:
+        azimuths: list[float] = []
+        for window_size, drag_length in [((64, 48), 10), ((640, 480), 100)]:
+            scene_viewer = make_scene_viewer()
+            scene_viewer.window_size = window_size
+            scene_viewer.handle_event(
+                pygame.event.Event(
+                    pygame.MOUSEMOTION,
+                    rel=(drag_length, 0),
+                    buttons=(1, 0, 0),
+                ),
+            )
+            azimuths.append(scene_viewer.orbital_camera.azimuth)
+        self.assertAlmostEqual(azimuths[0], azimuths[1])
+
+    def test_arrow_keys_move_the_view(
+        self,
+    ) -> None:
+        ## at zero azimuth and elevation, x points right and z points up
+        for arrow_key, axis_index, sign in [
+            (pygame.K_RIGHT, 0, 1.0),
+            (pygame.K_LEFT, 0, -1.0),
+            (pygame.K_UP, 2, 1.0),
+            (pygame.K_DOWN, 2, -1.0),
+        ]:
+            with self.subTest(arrow_key=pygame.key.name(arrow_key)):
+                scene_viewer = make_scene_viewer()
+                scene_viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=arrow_key))
+                target = numpy.array(scene_viewer.orbital_camera.target)
+                self.assertGreater(sign * target[axis_index], 0.0)
+                numpy.testing.assert_allclose(numpy.delete(target, axis_index), 0.0, atol=1e-12)
+
+    def test_held_arrow_key_keeps_moving_until_released(
+        self,
+    ) -> None:
+        scene_viewer = make_scene_viewer()
+        scene_viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT))
+        positions = [scene_viewer.orbital_camera.target[0]]
+        for elapsed_seconds in (0.1, 0.2):
+            scene_viewer.move_by_held_keys(elapsed_seconds)
+            positions.append(scene_viewer.orbital_camera.target[0])
+        self.assertAlmostEqual(positions[2] - positions[1], 2.0 * (positions[1] - positions[0]))
+        scene_viewer.handle_event(pygame.event.Event(pygame.KEYUP, key=pygame.K_RIGHT))
+        scene_viewer.move_by_held_keys(0.1)
+        self.assertEqual(scene_viewer.orbital_camera.target[0], positions[2])
+
+    def test_r_goes_back_to_the_first_view(
+        self,
+    ) -> None:
+        scene_viewer = make_scene_viewer()
+        start_orbital_camera = scene_viewer.orbital_camera
+        scene_viewer.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
+        scene_viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP))
+        self.assertNotEqual(scene_viewer.orbital_camera, start_orbital_camera)
+        scene_viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r))
+        self.assertEqual(scene_viewer.orbital_camera, start_orbital_camera)
+
+    def test_resizing_keeps_the_number_of_pixels(
+        self,
+    ) -> None:
+        scene_viewer = make_scene_viewer()
+        ## twice as large, but in the same shape
+        scene_viewer.handle_event(
+            pygame.event.Event(
+                pygame.VIDEORESIZE,
+                w=128,
+                h=96,
+            ),
+        )
+        self.assertEqual(scene_viewer.orbital_camera, make_scene_viewer().orbital_camera)
+        scene_viewer.handle_event(
+            pygame.event.Event(
+                pygame.VIDEORESIZE,
+                w=1200,
+                h=400,
+            ),
+        )
+        orbital_camera = scene_viewer.orbital_camera
+        self.assertEqual((orbital_camera.num_pixels_x, orbital_camera.num_pixels_z), (96, 32))
+        ## resetting the view does not undo the new shape
+        scene_viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r))
+        self.assertEqual(scene_viewer.orbital_camera, orbital_camera)
+        scene_viewer.level_index = len(PIXEL_DIVISORS) - 1
+        picture = scene_viewer.compute_picture()
+        assert picture is not None
+        self.assertEqual(scene_viewer.add_picture(picture).shape, (32, 96, 3))
+
+    def test_window_fits_the_screen(
+        self,
+    ) -> None:
+        window_size = view_scenes.compute_window_size(
+            orbital_camera=make_scene_viewer().orbital_camera,
+            screen_size=(1000, 1000),
+        )
+        self.assertEqual(window_size, (800, 600))
 
     def test_camera_info_follows_the_view(
         self,

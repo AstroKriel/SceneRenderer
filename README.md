@@ -32,7 +32,19 @@ A project that opens a window depends on `hlidskjalf[interactive]`, which adds `
 uv run demos/demo_turbulent_cube.py
 ```
 
-Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The script then prints the view you stopped at. To save it, paste those lines into `ORBITAL_CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
+In the window:
+
+| Input | What it does |
+|---|---|
+| drag | rotate around the vertical axis through the middle of the view, and tilt |
+| drag with the right button, or arrow keys | pan; the middle of the view, and so the axis, moves along |
+| scroll | zoom |
+| R | go back to the first view |
+| escape | stop |
+
+The window can be resized. The camera's `num_pixels_x` and `num_pixels_z` set how many pixels are drawn, and the picture is stretched to fill the window, so a larger window looks softer but is as quick to draw.
+
+The script then prints the view you stopped at. To save it, paste those lines into `ORBITAL_CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
 
 `demo_mirror_ball.py` has the same options, and shows a ray traced mirror ball in front of a backdrop.
 
