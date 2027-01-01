@@ -2,7 +2,7 @@
 """
 Look at a ray traced reflective sphere in front of a backdrop: explore it in a window, save a picture of it, or save an animation that goes around it.
 
-Run it with `uv run demos/demo_reflective_sphere.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `ORBITAL_CAMERA` to save it as a snapshot or an orbit, next to this script. To try another shape, edit `compute_distance`; if it is larger, also widen `bounding_ball`.
+Run it with `uv run demos/demo_reflective_sphere.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `ORBITAL_CAMERA` to save it as a snapshot or an orbit, next to this script. To make the picture in `gallery/`, choose the snapshot and set `SAVE_TO_GALLERY`. To try another shape, edit `compute_distance`; if it is larger, also widen `bounding_ball`.
 """
 
 ##
@@ -40,16 +40,19 @@ from hlidskjalf.views.choose_view import Views
 VIEW: Views = Views.INTERACTIVE
 ## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
-OUTPUT_DIR: Path = Path(__file__).parent
-NUM_PASSES: int = 8
+## a larger, smoother version, for the gallery
+SAVE_TO_GALLERY: bool = False
+OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
+NUM_PIXELS_X: int = 900 if SAVE_TO_GALLERY else 750
+NUM_PASSES: int = 16 if SAVE_TO_GALLERY else 8
 ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
     target=(0.0, 0.0, 0.0),
     distance=4.0,
     azimuth=0.0,
     elevation=0.2,
     field_of_view=0.7,
-    num_pixels_x=800,
-    num_pixels_z=600,
+    num_pixels_x=NUM_PIXELS_X,
+    num_pixels_z=14 * NUM_PIXELS_X // 15,
 )
 BACKDROP: Backdrop = Backdrop(
     zenith_color=(0.75, 0.88, 1.00),

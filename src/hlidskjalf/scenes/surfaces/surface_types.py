@@ -81,7 +81,7 @@ class Surface:
     Fields
     ---
     - `signed_distance_fn`:
-        A signed distance function: returns the distance from a point to the surface, negative inside. Inside `bounding_ball`, it may return less than the distance, but not more, or rays can jump over the surface.
+        A signed distance function: returns the distance from a point to the surface, negative inside. Inside `bounding_ball`, it may return less than the distance, but not more, or rays can jump over the surface. To make one object out of several shapes, combine their distances: `min(a, b)` joins two of them, and `max(a, -b)` cuts the second out of the first.
 
     - `bounding_ball`:
         A ball around the whole surface. Rays only look inside it, so it cuts off anything that sticks out.
@@ -91,6 +91,9 @@ class Surface:
 
     - `glow_fn`:
         Returns how strongly a point on the surface glows; multiplies the glow of `material`.
+
+    - `signed_distance_params`, `color_params`, `glow_params`:
+        Passed to each function after x, y, and z. A compiled function treats the values it reads from outside as fixed, so pass a number here to change it without compiling again.
     """
 
     signed_distance_fn: SignedDistanceFn
