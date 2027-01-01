@@ -87,7 +87,7 @@ MAX_HELD_SECONDS: float = 0.25
 
 class SceneViewer:
     """
-    A window that shows a scene: drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, and press escape or close the window to stop.
+    A window that shows a scene: drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, press P to show or hide the performance, and press escape or close the window to stop.
 
     Rotating turns the view around the vertical axis through the camera's target, which is always in the middle of the window; panning moves the target along.
 
@@ -95,7 +95,7 @@ class SceneViewer:
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until every pixel of the camera has its own ray. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
-    With `show_performance`, the speed of the most recent pictures is written in a corner; a subclass can add its own lines in `describe_performance`. With `show_camera_info`, the view is written next to it, and follows the mouse. `text_box_style` sets the corner, the size of the text, and the colours of both.
+    The performance is the speed of the most recent pictures, written in a corner; `show_performance` says whether it is shown from the start. A subclass can add its own lines in `describe_performance`. With `show_camera_info`, the view is written next to it, and follows the mouse. `text_box_style` sets the corner, the size of the text, and the colours of both.
 
     With `performance_file_path`, the speed is also saved to that `.csv` file, about once per second while pictures are drawn; a subclass can add its own columns in `measure_performance`.
 
@@ -143,6 +143,8 @@ class SceneViewer:
         self.is_open: bool = True
         self.seconds_per_ray: float = 1e-6
         self._prepared_scene: Scene | None = None
+        self._shown_picture: FloatArray | None = None
+        self._text_has_changed: bool = False
         self.level_index: int = 0
         self.must_finish_picture: bool = True
         self.num_averaged: int = 0
@@ -290,6 +292,9 @@ class SceneViewer:
             self.is_open = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_r:
             self._reset_view()
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_p:
+            self.show_performance = not self.show_performance
+            self._text_has_changed = True
         elif event.type == pygame.KEYDOWN and event.key in DIRECTIONS_BY_KEY:
             ## move at once, so that a tap shorter than a picture is not missed
             self.held_arrow_keys.add(event.key)
@@ -393,7 +398,7 @@ class SceneViewer:
     def describe_performance(
         self,
     ) -> dict[str, str]:
-        """Write what `show_performance` shows, by name; nothing is shown while it is empty."""
+        """Write what key P shows, by name; nothing is shown while it is empty."""
         return self.picture_times.describe()
 
     def measure_performance(
@@ -442,6 +447,8 @@ class SceneViewer:
         window: pygame.Surface,
         picture: FloatArray,
     ) -> None:
+        self._shown_picture = picture
+        self._text_has_changed = False
         if self.display_fn is not None:
             picture = self.display_fn(picture)
         pixel_values = (255.0 * numpy.clip(picture, 0.0, 1.0)).astype(numpy.uint8)
@@ -489,6 +496,12 @@ class SceneViewer:
                 self.move_by_held_keys(elapsed_seconds)
                 self.update_scene()
                 if self.is_finished:
+                    ## no new picture is coming that would bring the text along
+                    if self._text_has_changed and self._shown_picture is not None:
+                        self._show_picture(
+                            window=window,
+                            picture=self._shown_picture,
+                        )
                     pygame.time.wait(IDLE_MILLISECONDS)
                     continue
                 picture = self.compute_picture()
