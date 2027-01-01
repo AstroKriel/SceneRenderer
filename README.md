@@ -158,7 +158,7 @@ choose_view.show_scene(
 )
 ```
 
-`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top left corner. `show_performance` writes how long a picture takes to draw, and how many appear per second, in the same corner of the window. `SceneViewer` can also save those measurements every second, to the `.csv` file given as `performance_file_path`.
+`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top left corner. `show_performance` writes how long a picture takes to draw, and how many appear per second, in the same corner of the window. `text_box_style` changes the corner, the size of the text, and the colours, such as `TextBoxStyle(corner="lower right", text_size_px=14, text_color="white", box_color="black")`. `SceneViewer` can also save those measurements every second, to the `.csv` file given as `performance_file_path`.
 
 ### Showing your own scene
 

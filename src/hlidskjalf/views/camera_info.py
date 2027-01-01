@@ -14,7 +14,8 @@ from numpy.typing import NDArray
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitalCamera
-from hlidskjalf.views import draw_panels
+from hlidskjalf.views import draw_text_boxes
+from hlidskjalf.views.draw_text_boxes import DEFAULT_TEXT_BOX_STYLE, TextBoxStyle
 
 ##
 ## === TEXT
@@ -69,18 +70,21 @@ def format_camera_lines(
 
 
 ##
-## === PANEL
+## === TEXT BOX
 ##
 
 
-def draw_camera_panel(
+def draw_camera_box(
     orbital_camera: OrbitalCamera,
+    *,
+    text_box_style: TextBoxStyle = DEFAULT_TEXT_BOX_STYLE,
 ) -> NDArray[numpy.uint8]:
-    """Draw the view as text on a small panel, sized for the camera's pictures; shape (num_rows, num_cols, 4), with the opacity last."""
-    return draw_panels.draw_text_panel(
+    """Draw the view as text in a small box, for the camera's pictures; shape (num_rows, num_cols, 4), with the opacity last."""
+    return draw_text_boxes.draw_text_box(
         format_camera(orbital_camera),
         num_pixels_x=orbital_camera.num_pixels_x,
         num_pixels_z=orbital_camera.num_pixels_z,
+        text_box_style=text_box_style,
     )
 
 
@@ -88,14 +92,22 @@ def add_camera_info(
     picture: FloatArray,
     *,
     orbital_camera: OrbitalCamera,
+    text_box_style: TextBoxStyle = DEFAULT_TEXT_BOX_STYLE,
 ) -> FloatArray:
-    """Return a copy of the picture with the view written in its top left corner; whatever does not fit is cut off."""
-    panel = draw_camera_panel(orbital_camera)[:picture.shape[0], :picture.shape[1]] / 255.0
-    num_rows, num_cols, _ = panel.shape
-    opacities = panel[:, :, 3:]
+    """Return a copy of the picture with the view written in one corner; whatever does not fit is cut off."""
+    text_box = draw_camera_box(orbital_camera, text_box_style=text_box_style)
+    num_pixels_z, num_pixels_x, _ = picture.shape
+    left_index, top_index = draw_text_boxes.compute_box_position(
+        text_box,
+        num_pixels_x=num_pixels_x,
+        num_pixels_z=num_pixels_z,
+        corner=text_box_style.corner,
+    )
     labelled_picture = numpy.clip(picture, 0.0, 1.0)
-    corner = labelled_picture[:num_rows, :num_cols]
-    labelled_picture[:num_rows, :num_cols] = opacities * panel[:, :, :3] + (1.0 - opacities) * corner
+    covered_part = labelled_picture[top_index:, left_index:][:text_box.shape[0], :text_box.shape[1]]
+    visible_box = text_box[:covered_part.shape[0], :covered_part.shape[1]] / 255.0
+    opacities = visible_box[:, :, 3:]
+    covered_part[:] = opacities * visible_box[:, :, :3] + (1.0 - opacities) * covered_part
     return labelled_picture
 
 

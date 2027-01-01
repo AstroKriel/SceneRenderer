@@ -103,7 +103,7 @@ class TestShowScene(unittest.TestCase):
                 pictures.append(mpl_image.imread(Path(output_dir) / "scene.png"))
             self.assertEqual(last_orbital_camera, ORBITAL_CAMERA)
         is_changed = numpy.any(pictures[0] != pictures[1], axis=-1)
-        num_rows, num_cols, _ = camera_info.draw_camera_panel(ORBITAL_CAMERA).shape
+        num_rows, num_cols, _ = camera_info.draw_camera_box(ORBITAL_CAMERA).shape
         self.assertTrue(is_changed[0, 0])
         self.assertFalse(numpy.any(is_changed[num_rows:]))
         self.assertFalse(numpy.any(is_changed[:, num_cols:]))
