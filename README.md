@@ -46,11 +46,11 @@ The window can be resized. The camera's `num_pixels_x` and `num_pixels_z` set ho
 
 The script then prints the view you stopped at. To save it, paste those lines into `ORBITAL_CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
 
-`demo_mirror_ball.py` has the same options, and shows a ray traced mirror ball in front of a backdrop.
+`demo_reflective_sphere.py` has the same options, and shows a ray traced reflective sphere in front of a backdrop.
 
 ### Showing surfaces
 
-`SurfaceScene` ray traces shapes by marching along their signed distance functions, which say how far a point is from the surface, negative inside. The surfaces in a scene shadow and reflect each other. This is a ring with a mirror ball in the middle:
+`SurfaceScene` ray traces shapes by marching along their signed distance functions, which say how far a point is from the surface, negative inside. The surfaces in a scene shadow and reflect each other. This is a ring with a reflective sphere in the middle:
 
 ```python
 import numba
@@ -67,7 +67,7 @@ def compute_ring_distance(x, y, z):
 
 
 @numba.njit
-def compute_ball_distance(x, y, z):
+def compute_sphere_distance(x, y, z):
     return numpy.sqrt(x**2 + y**2 + z**2) - 0.4
 
 
@@ -79,15 +79,15 @@ ring = Surface(
     ),
     material=Material(color=(1.0, 0.56, 0.36)),
 )
-ball = Surface(
-    signed_distance_fn=compute_ball_distance,
+sphere = Surface(
+    signed_distance_fn=compute_sphere_distance,
     bounding_ball=Ball(
         center=(0.0, 0.0, 0.0),
         radius=0.5,
     ),
     material=Material(reflected_fraction=0.8),
 )
-surface_scene = SurfaceScene(surfaces=[ring, ball])
+surface_scene = SurfaceScene(surfaces=[ring, sphere])
 ```
 
 `color_fn` and `glow_fn` vary the colour and the glow of a `Surface` from point to point. A `SurfaceScene` also takes a list of `light_sources`, each with its own position, colour and brightness, the shared `lighting`, and a `backdrop`. The docstrings of these classes describe every option.

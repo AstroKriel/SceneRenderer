@@ -672,7 +672,7 @@ class TestSurfaceScene_SharedWithVolumes(unittest.TestCase):
     def test_hit_distances_match_exact_answer(
         self,
     ) -> None:
-        """The first ray meets the front of a mirror ball head on, and the second passes it."""
+        """The first ray meets the front of a reflective sphere head on, and the second passes it."""
         scene = SurfaceScene(
             surfaces=[
                 Surface(

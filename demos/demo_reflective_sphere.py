@@ -1,8 +1,8 @@
 ## { SCRIPT
 """
-Look at a ray traced mirror ball in front of a backdrop: explore it in a window, save a picture of it, or save an animation that goes around it.
+Look at a ray traced reflective sphere in front of a backdrop: explore it in a window, save a picture of it, or save an animation that goes around it.
 
-Run it with `uv run demos/demo_mirror_ball.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `ORBITAL_CAMERA` to save it as a snapshot or an orbit, next to this script. To try another shape, edit `compute_distance`; if it is larger, also widen `bounding_ball`.
+Run it with `uv run demos/demo_reflective_sphere.py`; `VIEW` chooses what it does. When the window closes, the script prints the view it was left at. Paste that into `ORBITAL_CAMERA` to save it as a snapshot or an orbit, next to this script. To try another shape, edit `compute_distance`; if it is larger, also widen `bounding_ball`.
 """
 
 ##
@@ -68,7 +68,7 @@ def compute_distance(
     y: float,
     z: float,
 ) -> float:
-    """Compute the distance to a ball of radius 1, negative inside; this is all that describes the shape."""
+    """Compute the distance to a sphere of radius 1, negative inside; this is all that describes the shape."""
     return numpy.sqrt(x**2 + y**2 + z**2) - 1.0
 
 
@@ -80,7 +80,7 @@ SCENE: SurfaceScene = SurfaceScene(
                 center=(0.0, 0.0, 0.0),
                 radius=1.1,
             ),
-            ## black, so that all of the light from the ball is reflected
+            ## black, so that all of the light from the sphere is reflected
             material=Material(
                 color=(0.0, 0.0, 0.0),
                 reflected_fraction=0.85,
@@ -99,13 +99,13 @@ SCENE: SurfaceScene = SurfaceScene(
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    manage_log.log_task(f"showing a mirror ball; view: {VIEW.value}")
+    manage_log.log_task(f"showing a reflective sphere; view: {VIEW.value}")
     last_orbital_camera = choose_view.show_scene(
         SCENE,
         orbital_camera=ORBITAL_CAMERA,
         view=VIEW,
         output_dir=OUTPUT_DIR,
-        scene_name="mirror_ball",
+        scene_name="reflective_sphere",
         num_passes=NUM_PASSES,
         show_camera_info=SHOW_CAMERA_INFO,
     )
