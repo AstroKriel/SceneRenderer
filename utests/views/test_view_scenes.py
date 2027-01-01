@@ -18,7 +18,6 @@ from numpy.typing import NDArray
 
 ## local
 from hlidskjalf.scene_types import FloatArray, OrbitalCamera
-from hlidskjalf.views import view_scenes
 from hlidskjalf.views.view_scenes import PIXEL_DIVISORS, SceneViewer
 
 ##
@@ -227,15 +226,6 @@ class TestSceneViewer(unittest.TestCase):
         assert picture is not None
         self.assertEqual(scene_viewer.add_picture(picture).shape, (32, 96, 3))
 
-    def test_window_fits_the_screen(
-        self,
-    ) -> None:
-        window_size = view_scenes.compute_window_size(
-            orbital_camera=make_scene_viewer().orbital_camera,
-            screen_size=(1000, 1000),
-        )
-        self.assertEqual(window_size, (800, 600))
-
     def test_camera_info_follows_the_view(
         self,
     ) -> None:
@@ -244,7 +234,7 @@ class TestSceneViewer(unittest.TestCase):
         windows: list[NDArray[Any]] = []
         for _ in range(2):
             window = pygame.Surface((400, 300))
-            scene_viewer._add_camera_info(window)
+            scene_viewer._add_panels(window)
             windows.append(pygame.surfarray.array3d(window))
             scene_viewer.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
         ## pygame puts the horizontal axis first
@@ -252,12 +242,13 @@ class TestSceneViewer(unittest.TestCase):
         self.assertTrue(numpy.all(windows[0][-1] == 0))
         self.assertTrue(numpy.any(windows[0] != windows[1]))
 
-    def test_performance_is_shown_on_the_right_once_measured(
+    def test_performance_is_shown_above_the_view_once_measured(
         self,
     ) -> None:
         scene_viewer = make_scene_viewer()
+        scene_viewer.show_performance = True
         window = pygame.Surface((400, 300))
-        scene_viewer._add_performance(window)
+        scene_viewer._add_panels(window)
         self.assertTrue(numpy.all(pygame.surfarray.array3d(window) == 0))
         scene_viewer.picture_times.add_picture(
             num_pixels_x=64,
@@ -265,10 +256,18 @@ class TestSceneViewer(unittest.TestCase):
             start_seconds=0.0,
             stop_seconds=0.1,
         )
-        scene_viewer._add_performance(window)
-        pixel_values = pygame.surfarray.array3d(window)
-        self.assertTrue(numpy.all(pixel_values[-1, 0] > 0))
-        self.assertTrue(numpy.all(pixel_values[0] == 0))
+        num_rows_filled: list[int] = []
+        for show_camera_info in (False, True):
+            scene_viewer.show_camera_info = show_camera_info
+            window.fill((0, 0, 0))
+            scene_viewer._add_panels(window)
+            ## pygame puts the horizontal axis first
+            pixel_values = pygame.surfarray.array3d(window)
+            self.assertTrue(numpy.all(pixel_values[0, 0] > 0))
+            self.assertTrue(numpy.all(pixel_values[-1] == 0))
+            num_rows_filled.append(int(numpy.count_nonzero(pixel_values[0, :, 0])))
+        ## the view does not cover the speed
+        self.assertGreater(num_rows_filled[1], num_rows_filled[0])
 
     def test_slow_scene_moves_with_coarse_pictures(
         self,

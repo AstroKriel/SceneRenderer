@@ -42,7 +42,7 @@ In the window:
 | R | go back to the first view |
 | escape | stop |
 
-The window can be resized. The camera's `num_pixels_x` and `num_pixels_z` set how many pixels are drawn, and the picture is stretched to fill the window, so a larger window looks softer but is as quick to draw.
+The window opens in the middle of the screen, at up to half its width and height, and can be resized. A project can choose another size and place: `window_placement=WindowPlacement(screen_fraction=0.8, center=(0.0, 0.0))` fills up to 80% of the screen, from the top left corner. The camera's `num_pixels_x` and `num_pixels_z` set how many pixels are drawn, and the picture is stretched to fill the window, so a larger window looks softer but is as quick to draw.
 
 The script then prints the view you stopped at. To save it, paste those lines into `ORBITAL_CAMERA` in the script, and change `VIEW` to `Views.SNAPSHOT` or `Views.ORBIT`. `SHOW_CAMERA_INFO` writes the view in the top left corner.
 
@@ -158,7 +158,7 @@ choose_view.show_scene(
 )
 ```
 
-`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top left corner. `show_performance` writes how long a picture takes to draw, and how many appear per second, in the top right corner of the window.
+`num_passes` is the number of pictures to average, which smooths edges and noise. `show_camera_info` writes the camera's settings in the top left corner. `show_performance` writes how long a picture takes to draw, and how many appear per second, in the same corner of the window. `SceneViewer` can also save those measurements every second, to the `.csv` file given as `performance_file_path`.
 
 ### Showing your own scene
 

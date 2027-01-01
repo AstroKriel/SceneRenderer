@@ -10,12 +10,11 @@ import os
 import time
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import TypeAlias
 
 ## third-party
 import numpy
-
-from numpy.typing import NDArray
 
 ## personal (remote)
 from heimdall import validate_types
@@ -32,8 +31,11 @@ from hlidskjalf.views import (
     camera_info,
     draw_panels,
     move_camera,
+    place_window,
 )
 from hlidskjalf.views.measure_pictures import PictureTimes
+from hlidskjalf.views.place_window import DEFAULT_WINDOW_PLACEMENT, WindowPlacement
+from hlidskjalf.views.save_performance import PerformanceFile, PerformanceValue
 
 ## pygame prints a greeting when it is imported, unless this is set first
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
@@ -64,8 +66,6 @@ MAX_MOVING_SECONDS: float = 0.05
 MAX_BATCH_SECONDS: float = 0.03
 MIN_BATCH_RAYS: int = 1024
 IDLE_MILLISECONDS: int = 10
-## the window opens as large as fits in this part of the screen, however few pixels are drawn
-SCREEN_FRACTION: float = 0.8
 ## which way each arrow key moves the view: right and up
 DIRECTIONS_BY_KEY: dict[int, tuple[int, int]] = {
     pygame.K_LEFT: (-1, 0),
@@ -80,28 +80,6 @@ HEIGHTS_PER_SECOND: float = 0.6
 MAX_HELD_SECONDS: float = 0.25
 
 ##
-## === WINDOW SIZE
-##
-
-
-def compute_window_size(
-    *,
-    orbital_camera: OrbitalCamera,
-    screen_size: tuple[int, int],
-) -> tuple[int, int]:
-    """Compute the largest width and height that fit in `SCREEN_FRACTION` of the screen, in the shape of the camera's pictures."""
-    screen_width, screen_height = screen_size
-    scale = SCREEN_FRACTION * min(
-        screen_width / orbital_camera.num_pixels_x,
-        screen_height / orbital_camera.num_pixels_z,
-    )
-    return (
-        max(round(scale * orbital_camera.num_pixels_x), 1),
-        max(round(scale * orbital_camera.num_pixels_z), 1),
-    )
-
-
-##
 ## === SCENE VIEWER
 ##
 
@@ -112,11 +90,13 @@ class SceneViewer:
 
     Rotating turns the view around the vertical axis through the camera's target, which is always in the middle of the window; panning moves the target along.
 
-    The camera sets how many pixels are drawn, and the picture is stretched to fill the window. Resizing the window changes the shape of the picture, but not how many pixels it has, so a larger window is as quick to draw.
+    `window_placement` says how large the window is when it opens, and where; a desktop that places windows itself may ignore where. The camera sets how many pixels are drawn, and the picture is stretched to fill the window. Resizing the window changes the shape of the picture, but not how many pixels it has, so a larger window is as quick to draw.
 
     Each move draws the finest picture that is quick enough to keep up. When the mouse rests, finer pictures replace it, until every pixel of the camera has its own ray. Then `num_passes` full pictures are averaged, which smooths edges and noise. `display_fn` is applied after averaging, because averaging must be done on light, not on the colours of a screen.
 
-    With `show_camera_info`, the view is written in the top left corner, and follows the mouse. With `show_performance`, the speed of the most recent pictures is written in the top right corner; a subclass can add its own lines in `describe_performance`.
+    With `show_performance`, the speed of the most recent pictures is written in the top left corner; a subclass can add its own lines in `describe_performance`. With `show_camera_info`, the view is written there too, below the speed, and follows the mouse.
+
+    With `performance_file_path`, the speed is also saved to that `.csv` file, about once per second while pictures are drawn; a subclass can add its own columns in `measure_performance`.
 
     For a scene that changes with time, `latest_scene_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
@@ -131,6 +111,8 @@ class SceneViewer:
         latest_scene_fn: LatestSceneFn | None = None,
         show_camera_info: bool = False,
         show_performance: bool = False,
+        performance_file_path: Path | None = None,
+        window_placement: WindowPlacement = DEFAULT_WINDOW_PLACEMENT,
         title: str = "hlidskjalf",
     ) -> None:
         validate_types.ensure_finite_int(
@@ -149,7 +131,11 @@ class SceneViewer:
         self.latest_scene_fn: LatestSceneFn | None = latest_scene_fn
         self.show_camera_info: bool = show_camera_info
         self.show_performance: bool = show_performance
+        self.performance_file: PerformanceFile | None = None
+        if performance_file_path is not None:
+            self.performance_file = PerformanceFile(performance_file_path)
         self.picture_times: PictureTimes = PictureTimes()
+        self.window_placement: WindowPlacement = window_placement
         self.title: str = title
         self.is_open: bool = True
         self.seconds_per_ray: float = 1e-6
@@ -407,51 +393,38 @@ class SceneViewer:
         """Write what `show_performance` shows, by name; nothing is shown while it is empty."""
         return self.picture_times.describe()
 
-    def _add_panel(
+    def measure_performance(
         self,
-        *,
-        window: pygame.Surface,
-        panel: NDArray[numpy.uint8],
-        is_on_right: bool,
-    ) -> None:
-        num_rows, num_cols, _ = panel.shape
-        if is_on_right:
-            left_index = window.get_width() - num_cols
-        else:
-            left_index = 0
-        window.blit(pygame.image.frombuffer(panel.tobytes(), (num_cols, num_rows), "RGBA"), (left_index, 0))
+    ) -> dict[str, PerformanceValue]:
+        """Give one row of the performance file, by column name; the names must always be the same."""
+        return self.picture_times.measure()
 
-    def _add_camera_info(
+    def _add_panels(
         self,
         window: pygame.Surface,
     ) -> None:
-        self._add_panel(
-            window=window,
-            panel=draw_panels.draw_text_panel(
-                camera_info.format_camera(self.orbital_camera),
-                num_pixels_x=window.get_width(),
-                num_pixels_z=window.get_height(),
-            ),
-            is_on_right=False,
-        )
-
-    def _add_performance(
-        self,
-        window: pygame.Surface,
-    ) -> None:
-        values = self.describe_performance()
-        num_values = len(values)
-        if num_values == 0:
-            return
-        self._add_panel(
-            window=window,
-            panel=draw_panels.draw_text_panel(
+        """Write what was asked for in the top left corner, one panel below the other."""
+        panel_values: list[dict[str, str]] = []
+        if self.show_performance:
+            panel_values.append(self.describe_performance())
+        if self.show_camera_info:
+            panel_values.append(camera_info.format_camera(self.orbital_camera))
+        top_index = 0
+        for values in panel_values:
+            num_values = len(values)
+            if num_values == 0:
+                continue
+            panel = draw_panels.draw_text_panel(
                 values,
                 num_pixels_x=window.get_width(),
                 num_pixels_z=window.get_height(),
-            ),
-            is_on_right=True,
-        )
+            )
+            num_rows, num_cols, _ = panel.shape
+            window.blit(
+                pygame.image.frombuffer(panel.tobytes(), (num_cols, num_rows), "RGBA"),
+                (0, top_index),
+            )
+            top_index += num_rows
 
     def _show_picture(
         self,
@@ -466,10 +439,7 @@ class SceneViewer:
         surface = pygame.surfarray.make_surface(pixel_values.swapaxes(0, 1))
         pygame.transform.smoothscale(surface, window.get_size(), window)
         ## added after scaling, so that the text stays sharp while the picture is coarse
-        if self.show_camera_info:
-            self._add_camera_info(window)
-        if self.show_performance:
-            self._add_performance(window)
+        self._add_panels(window)
         pygame.display.flip()
 
     def run(
@@ -479,12 +449,21 @@ class SceneViewer:
         ## only the display is needed; `pygame.init` would also open the sound card
         pygame.display.init()
         try:
-            self.window_size = compute_window_size(
+            screen_size = pygame.display.get_desktop_sizes()[0]
+            self.window_size = place_window.compute_window_size(
+                self.window_placement,
                 orbital_camera=self.orbital_camera,
-                screen_size=pygame.display.get_desktop_sizes()[0],
+                screen_size=screen_size,
             )
             ## pygame keeps this surface as large as the window
             window = pygame.display.set_mode(self.window_size, pygame.RESIZABLE)
+            pygame.display.set_window_position(
+                place_window.compute_window_position(
+                    self.window_placement,
+                    window_size=self.window_size,
+                    screen_size=screen_size,
+                ),
+            )
             pygame.display.set_caption(self.title)
             ## the first call compiles the loops, so it would make the rays look slow
             self.scene.compute_ray_colors(
@@ -492,6 +471,7 @@ class SceneViewer:
                 ray_directions=create_camera_rays.create_camera_rays(self.orbital_camera)[:1],
             )
             start_seconds = time.perf_counter()
+            open_seconds = start_seconds
             while self.is_open:
                 self._handle_waiting_events()
                 elapsed_seconds = time.perf_counter() - start_seconds
@@ -513,6 +493,11 @@ class SceneViewer:
                         start_seconds=start_seconds,
                         stop_seconds=time.perf_counter(),
                     )
+                    if self.performance_file is not None:
+                        self.performance_file.add_row(
+                            self.measure_performance(),
+                            elapsed_seconds=time.perf_counter() - open_seconds,
+                        )
         finally:
             pygame.display.quit()
 
