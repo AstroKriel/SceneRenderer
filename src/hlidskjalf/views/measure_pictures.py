@@ -8,6 +8,9 @@
 from collections import deque
 from dataclasses import dataclass, field
 
+## local
+from hlidskjalf.views.save_performance import PerformanceValue
+
 ##
 ## === GLOBAL PARAMS
 ##
@@ -84,6 +87,21 @@ class PictureTimes:
             return None
         elapsed_seconds = self._recent_pictures[-1].stop_seconds - self._recent_pictures[0].stop_seconds
         return (num_recent_pictures - 1) / elapsed_seconds
+
+    def measure(
+        self,
+    ) -> dict[str, PerformanceValue]:
+        """Give the measurements as numbers, by name and unit; the names are always the same."""
+        if self.drawing_seconds is None:
+            rendering_cost_ms = None
+        else:
+            rendering_cost_ms = 1000.0 * self.drawing_seconds
+        return {
+            "num_pixels_x": self.num_pixels_x,
+            "num_pixels_z": self.num_pixels_z,
+            "rendering_cost_ms": rendering_cost_ms,
+            "frames_per_s": self.pictures_per_second,
+        }
 
     def describe(
         self,

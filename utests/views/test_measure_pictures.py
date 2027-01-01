@@ -44,6 +44,21 @@ class TestPictureTimes(unittest.TestCase):
     ) -> None:
         self.assertEqual(PictureTimes().describe(), {})
 
+    def test_measurements_keep_their_names(
+        self,
+    ) -> None:
+        picture_times = PictureTimes()
+        start_values = picture_times.measure()
+        self.assertIsNone(start_values["frames_per_s"])
+        add_pictures(
+            picture_times,
+            num_pictures=5,
+            drawing_seconds=0.25,
+        )
+        values = picture_times.measure()
+        self.assertEqual(list(values), list(start_values))
+        self.assertEqual(values["rendering_cost_ms"], 250.0)
+
     def test_one_picture_has_no_rate(
         self,
     ) -> None:

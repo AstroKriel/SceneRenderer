@@ -10,6 +10,7 @@ import os
 import time
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import TypeAlias
 
 ## third-party
@@ -32,6 +33,7 @@ from hlidskjalf.views import (
     move_camera,
 )
 from hlidskjalf.views.measure_pictures import PictureTimes
+from hlidskjalf.views.save_performance import PerformanceFile, PerformanceValue
 
 ## pygame prints a greeting when it is imported, unless this is set first
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
@@ -118,6 +120,8 @@ class SceneViewer:
 
     With `show_performance`, the speed of the most recent pictures is written in the top left corner; a subclass can add its own lines in `describe_performance`. With `show_camera_info`, the view is written there too, below the speed, and follows the mouse.
 
+    With `performance_file_path`, the speed is also saved to that `.csv` file, about once per second while pictures are drawn; a subclass can add its own columns in `measure_performance`.
+
     For a scene that changes with time, `latest_scene_fn` is asked for the latest one before each picture. It should return at once, because the window waits for it.
     """
 
@@ -131,6 +135,7 @@ class SceneViewer:
         latest_scene_fn: LatestSceneFn | None = None,
         show_camera_info: bool = False,
         show_performance: bool = False,
+        performance_file_path: Path | None = None,
         title: str = "hlidskjalf",
     ) -> None:
         validate_types.ensure_finite_int(
@@ -149,6 +154,9 @@ class SceneViewer:
         self.latest_scene_fn: LatestSceneFn | None = latest_scene_fn
         self.show_camera_info: bool = show_camera_info
         self.show_performance: bool = show_performance
+        self.performance_file: PerformanceFile | None = None
+        if performance_file_path is not None:
+            self.performance_file = PerformanceFile(performance_file_path)
         self.picture_times: PictureTimes = PictureTimes()
         self.title: str = title
         self.is_open: bool = True
@@ -407,6 +415,12 @@ class SceneViewer:
         """Write what `show_performance` shows, by name; nothing is shown while it is empty."""
         return self.picture_times.describe()
 
+    def measure_performance(
+        self,
+    ) -> dict[str, PerformanceValue]:
+        """Give one row of the performance file, by column name; the names must always be the same."""
+        return self.picture_times.measure()
+
     def _add_panels(
         self,
         window: pygame.Surface,
@@ -470,6 +484,7 @@ class SceneViewer:
                 ray_directions=create_camera_rays.create_camera_rays(self.orbital_camera)[:1],
             )
             start_seconds = time.perf_counter()
+            open_seconds = start_seconds
             while self.is_open:
                 self._handle_waiting_events()
                 elapsed_seconds = time.perf_counter() - start_seconds
@@ -491,6 +506,11 @@ class SceneViewer:
                         start_seconds=start_seconds,
                         stop_seconds=time.perf_counter(),
                     )
+                    if self.performance_file is not None:
+                        self.performance_file.add_row(
+                            self.measure_performance(),
+                            elapsed_seconds=time.perf_counter() - open_seconds,
+                        )
         finally:
             pygame.display.quit()
 
