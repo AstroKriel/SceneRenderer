@@ -5,10 +5,12 @@
 ##
 
 ## stdlib
+import os
 import time
 import unittest
 
 from typing import Any
+from unittest import mock
 
 ## third-party
 import numpy
@@ -268,6 +270,41 @@ class TestSceneViewer(unittest.TestCase):
             num_rows_filled.append(int(numpy.count_nonzero(pixel_values[0, :, 0])))
         ## the view does not cover the speed
         self.assertGreater(num_rows_filled[1], num_rows_filled[0])
+
+    def test_p_shows_and_hides_the_performance(
+        self,
+    ) -> None:
+        scene_viewer = make_scene_viewer()
+        p_event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p)
+        for is_shown in (True, False):
+            scene_viewer.handle_event(p_event)
+            self.assertEqual(scene_viewer.show_performance, is_shown)
+        ## the picture itself has not changed, so it is not computed again
+        self.assertTrue(scene_viewer.must_finish_picture)
+        self.assertEqual(scene_viewer.orbital_camera, scene_viewer.start_orbital_camera)
+
+    def test_p_works_on_a_finished_picture(
+        self,
+    ) -> None:
+        shown_states: list[bool] = []
+
+        class WatchedSceneViewer(SceneViewer):
+
+            def _add_text_boxes(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12
+                self,
+                window: pygame.Surface,
+            ) -> None:
+                super()._add_text_boxes(window)
+                shown_states.append(self.show_performance)
+                if self.show_performance:
+                    self.is_open: bool = False
+                elif self.is_finished:
+                    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p))
+
+        scene_viewer = WatchedSceneViewer(GrayScene(), orbital_camera=make_scene_viewer().orbital_camera)
+        with mock.patch.dict(os.environ, {"SDL_VIDEODRIVER": "dummy"}):
+            scene_viewer.run()
+        self.assertEqual(shown_states, [False] * len(PIXEL_DIVISORS) + [True])
 
     def test_slow_scene_moves_with_coarse_pictures(
         self,

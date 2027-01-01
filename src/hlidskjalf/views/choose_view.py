@@ -167,7 +167,7 @@ def show_scene(
         Write the view in a corner; in the window, it follows the mouse.
 
     - `show_performance`:
-        Write how quickly pictures are drawn in a corner of the window, next to the view; the other views ignore it.
+        Write how quickly pictures are drawn in a corner of the window, next to the view, from the start; key P shows or hides it. The other views ignore it.
 
     - `text_box_style`:
         Which corner the text is in, its size, and its colours.

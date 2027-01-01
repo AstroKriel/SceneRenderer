@@ -16,6 +16,7 @@ _VIEW_CONTROLS: dict[str, str] = {
     "right drag, arrow keys": "pan",
     "scroll": "zoom",
     "R": "back to the first view",
+    "P": "show or hide performance stats",
 }
 _STOP_CONTROLS: dict[str, str] = {"escape": "stop"}
 
